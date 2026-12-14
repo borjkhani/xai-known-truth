@@ -1,0 +1,41 @@
+# Running the full experiment on the PC (Windows)
+
+**Simple version.** The full study simulates 1,620 loan portfolios, and each takes one to three minutes. On one core that would be days, but the PC has many cores, so it runs them side by side overnight. If anything stops it (Windows update, power cut), run the same command again: finished portfolios are saved one by one and are skipped.
+
+**Scientific version.** `scripts/02_run_grid.py` runs every cell of `configs/grid.yaml` (54 cells × 30 replications) with joblib, one process per core minus one (`--jobs -2`). Each cell is written atomically to `results/raw/grid_cells/` (written to a `.tmp` file, then renamed), so re-running resumes. At the end, all cells are merged into `results/raw/grid_results.csv`. Runtime measured on the cloud machine: about 1.6 min for the largest cell (n = 100,000) and about 0.5 min on average in the pilot. The full grid uses 3× more explained borrowers, so expect about 1,620 × 1.5 min ≈ 40 core-hours, which is roughly 3–5 hours on a 12–16-core PC.
+
+## One-time setup (PowerShell)
+
+```powershell
+cd C:\Users\PICO_003\Documents\GitHub
+git clone https://github.com/borjkhani/xai-known-truth.git
+cd xai-known-truth
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pip install -e .
+python -m pytest
+```
+
+All 16 tests should pass (about 1–2 minutes).
+
+## Run
+
+```powershell
+cd C:\Users\PICO_003\Documents\GitHub\xai-known-truth
+.venv\Scripts\Activate.ps1
+python scripts\02_run_grid.py --config configs\grid.yaml --jobs -2
+```
+
+Leave the window open. To stop, press Ctrl+C; to continue later, run the same command.
+
+## After it finishes
+
+```powershell
+python scripts\03_summarise.py results\raw\grid_results.csv
+git add results\raw\grid_results.csv
+git commit -m "Full grid results"
+git push
+```
+
+Only the merged CSV is pushed (`results/raw/` is otherwise ignored; add it with `git add -f` if git refuses). Tell me when it is pushed, and I will make the paper figures and write the results.
