@@ -96,7 +96,7 @@ class _ConditionalGame:
         return float(self.m.log_odds(_marginals(Zs)).mean())
 
 
-def conditional_shap(model: TrueModel, Z: np.ndarray, n_perm: int = 64,
+def conditional_shap_loop(model: TrueModel, Z: np.ndarray, n_perm: int = 64,
                      n_mc: int = 256, seed: int = 0) -> np.ndarray:
     """Conditional ("observational") Shapley values of the true log-odds.
 
@@ -123,6 +123,29 @@ def conditional_shap(model: TrueModel, Z: np.ndarray, n_perm: int = 64,
                     acc[j] += cur - prev
                     prev = cur
         phi[i] = acc / (2 * (n_perm // 2))
+    return phi
+
+
+def conditional_shap(model: TrueModel, Z: np.ndarray, n_perm: int = 64,
+                     n_mc: int = 256, seed: int = 0) -> np.ndarray:
+    """Same values and random numbers as conditional_shap_loop; all coalitions of one
+    borrower go through the marginals and the true log-odds in one batch."""
+    from .explain import _accumulate, _orders_and_coalitions
+    rng = np.random.default_rng(seed)
+    game = _ConditionalGame(model, n_mc, rng)
+    phi = np.zeros((Z.shape[0], P))
+    for i, z in enumerate(Z):
+        eps = rng.standard_normal((n_mc, P))
+        orders, keys = _orders_and_coalitions(rng, P, n_perm)
+        Zall = np.empty((len(keys), n_mc, P))
+        for c, key in enumerate(keys):
+            idx, rest, A, L = game._parts(key)
+            Zall[c] = z
+            if rest.size:
+                mu = A @ z[idx] if idx.size else np.zeros(rest.size)
+                Zall[c][:, rest] = mu + eps[:, : rest.size] @ L.T
+        vals = model.log_odds(_marginals(Zall.reshape(-1, P))).reshape(len(keys), n_mc).mean(1)
+        phi[i] = _accumulate(orders, dict(zip(keys, vals)), P)
     return phi
 
 

@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import time
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -54,7 +55,7 @@ class OracleModel:
 
 
 def run_cell(scenario, rho, n, dr, rep, cfg):
-    seed = cfg["seed"] + 7919 * rep + hash((scenario, rho, n, dr)) % 100_000
+    seed = cfg["seed"] + 7919 * rep + zlib.crc32(f"{scenario}|{rho}|{n}|{dr}".encode()) % 100_000  # stable across processes
     rng = np.random.default_rng(seed)
     tm = TrueModel(scenario=scenario, rho=rho, default_rate=dr)
     X, y, _ = tm.sample(n, seed=seed)
