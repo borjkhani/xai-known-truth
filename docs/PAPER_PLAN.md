@@ -92,7 +92,7 @@ All explanations are on the **log-odds** scale, the scale of the truth.
 2. **Expert Systems with Applications** (Elsevier, hybrid). It is home to Shapley–Lorenz XAI (Giudici & Raffinetti, 2021) and the Rank Graduation Box (Babaei, Giudici & Raffinetti, 2025). It has a high profile, but desk rejection is common.
 3. **Advances in Data Analysis and Classification** (Springer, hybrid). It published the RGA paper (Giudici & Raffinetti, 2025) and suits the stronger-methods version.
 
-Backup: *The Journal of Credit Risk* (Infopro Digital, no APC), though two of our papers are already under review there.
+Not *The Journal of Credit Risk*: on 14 Dec 2026 it desk-rejected our PD-validation paper (MS-5881) as a benchmark on public data that says little about what drives default. This paper answers exactly that question, but a simulation study suits the journals above better.
 To ask Prof. Giudici: which of 1–3, and whether RGE should be computed by refitting or masking.
 
 ## 10. Key references (verified)
