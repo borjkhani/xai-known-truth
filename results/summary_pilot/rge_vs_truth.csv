@@ -1,0 +1,10 @@
+model,rho,spearman,null_mass
+GBM,0.0,0.859,0.156
+GBM,0.4,0.91,0.165
+GBM,0.8,0.853,0.205
+NeuralNet,0.0,0.452,0.23
+NeuralNet,0.4,0.573,0.238
+NeuralNet,0.8,0.424,0.25
+Scorecard,0.0,0.863,0.09
+Scorecard,0.4,0.891,0.082
+Scorecard,0.8,0.858,0.093
