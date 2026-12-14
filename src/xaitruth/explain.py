@@ -46,7 +46,7 @@ def shap_interventional(model, X: np.ndarray, background: np.ndarray, seed: int 
     return ex(X, max_evals=2 * X.shape[1] * 10 + 1, silent=True).values
 
 
-def shap_conditional_gaussian(model, X: np.ndarray, X_train: np.ndarray, n_perm: int = 32,
+def shap_conditional_gaussian_loop(model, X: np.ndarray, X_train: np.ndarray, n_perm: int = 32,
                               n_mc: int = 128, seed: int = 0) -> np.ndarray:
     rng = np.random.default_rng(seed)
     mu, sd = X_train.mean(0), X_train.std(0) + 1e-12
@@ -88,6 +88,71 @@ def shap_conditional_gaussian(model, X: np.ndarray, X_train: np.ndarray, n_perm:
                     Sl.append(int(j)); cur = value(tuple(sorted(Sl)), z, eps)
                     phi[i, j] += cur - prev; prev = cur
         phi[i] /= 2 * (n_perm // 2)
+    return phi
+
+
+
+def _orders_and_coalitions(rng, p: int, n_perm: int):
+    """Draw the permutations exactly as the loop version does and list every coalition they visit."""
+    orders = []
+    for _ in range(n_perm // 2):
+        perm = rng.permutation(p)
+        orders += [perm, perm[::-1]]
+    coal = {(): None}
+    for order in orders:
+        Sl: list = []
+        for j in order:
+            Sl.append(int(j)); coal[tuple(sorted(Sl))] = None
+    return orders, list(coal)
+
+
+def _accumulate(orders, V: dict, p: int) -> np.ndarray:
+    phi = np.zeros(p)
+    for order in orders:
+        Sl: list = []; prev = V[()]
+        for j in order:
+            Sl.append(int(j)); cur = V[tuple(sorted(Sl))]
+            phi[j] += cur - prev; prev = cur
+    return phi / len(orders)
+
+
+def shap_conditional_gaussian(model, X: np.ndarray, X_train: np.ndarray, n_perm: int = 32,
+                              n_mc: int = 128, seed: int = 0) -> np.ndarray:
+    """Same estimator, same random numbers as shap_conditional_gaussian_loop, but every
+    coalition of one borrower is evaluated in ONE model call (instead of one call per
+    coalition step), and each distinct coalition is evaluated once."""
+    rng = np.random.default_rng(seed)
+    mu, sd = X_train.mean(0), X_train.std(0) + 1e-12
+    S = np.corrcoef((X_train - mu) / sd, rowvar=False)
+    p = X.shape[1]
+    cache: dict = {}
+
+    def parts(Sset):
+        if Sset not in cache:
+            idx = np.array(Sset, dtype=int); rest = np.setdiff1d(np.arange(p), idx)
+            if idx.size:
+                A = S[np.ix_(rest, idx)] @ np.linalg.inv(S[np.ix_(idx, idx)])
+                C = S[np.ix_(rest, rest)] - A @ S[np.ix_(rest, idx)].T
+            else:
+                A, C = np.zeros((p, 0)), S
+            L = np.linalg.cholesky(C + 1e-9 * np.eye(rest.size)) if rest.size else np.zeros((0, 0))
+            cache[Sset] = (idx, rest, A, L)
+        return cache[Sset]
+
+    phi = np.zeros(X.shape)
+    for i, x in enumerate(X):
+        z = (x - mu) / sd
+        eps = rng.standard_normal((n_mc, p))
+        orders, keys = _orders_and_coalitions(rng, p, n_perm)
+        Zall = np.empty((len(keys), n_mc, p))
+        for c, key in enumerate(keys):
+            idx, rest, A, L = parts(key)
+            Zall[c] = z
+            if rest.size:
+                m = A @ z[idx] if idx.size else np.zeros(rest.size)
+                Zall[c][:, rest] = m + eps[:, : rest.size] @ L.T
+        vals = model.decision_function(Zall.reshape(-1, p) * sd + mu).reshape(len(keys), n_mc).mean(1)
+        phi[i] = _accumulate(orders, dict(zip(keys, vals)), p)
     return phi
 
 
