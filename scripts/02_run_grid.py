@@ -111,9 +111,12 @@ def run_cell(scenario, rho, n, dr, rep, cfg):
             truth = truth_int if key == "interventional" else truth_cond
             for tkey, tphi, Itrue in (("interventional", truth_int, I_true_int),
                                       ("conditional", truth_cond, I_true_cond)):
-                g = M.all_global(global_importance(phi), Itrue, NULLS)
+                Ih = global_importance(phi)
+                g = M.all_global(Ih, Itrue, NULLS)
                 r = dict(base, model=name, explainer=ex, truth=tkey, **acc, **g,
-                         stability=stab, seconds=time.time() - t0)
+                         stability=stab, seconds=time.time() - t0,
+                         **{f"imp_{j}": Ih[j] for j in range(len(Ih))},
+                         **{f"true_imp_{j}": Itrue[j] for j in range(len(Itrue))})
                 if tkey == key:  # local metrics only on the same borrowers
                     r.update(M.all_local(Xs, phi, tphi, DRIVERS))
                 rows.append(r)
@@ -121,7 +124,9 @@ def run_cell(scenario, rho, n, dr, rep, cfg):
             for tkey, Itrue in (("interventional", I_true_int), ("conditional", I_true_cond)):
                 rows.append(dict(base, model=name, explainer=ex, truth=tkey, **acc,
                                  **M.all_global(np.abs(I_hat), Itrue, NULLS), stability=stab,
-                                 seconds=time.time() - t0))
+                                 seconds=time.time() - t0,
+                                 **{f"imp_{j}": abs(I_hat[j]) for j in range(len(I_hat))},
+                                 **{f"true_imp_{j}": Itrue[j] for j in range(len(Itrue))}))
     return rows
 
 
