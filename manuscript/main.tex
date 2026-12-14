@@ -1,0 +1,74 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,hyperref}
+\usepackage[authoryear,round]{natbib}
+\usepackage{setspace}\onehalfspacing
+
+\title{Right score, wrong reasons? A known-truth test of whether Shapley explanations of credit-risk models recover the drivers of default}
+\author{Mehdi Borjkhani, PhD\thanks{Corresponding author. Independent Researcher, Warsaw, Poland. Email: borjkhani@gmail.com. ORCID: 0000-0003-0469-0902.}
+\and Hadi Borjkhani\thanks{Independent Researcher, Berlin, Germany.}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+% Written after the main results. Structure: problem (explanations of credit
+% models cannot be checked on real data) -> method (known-truth simulation,
+% exact Shapley ground truth, three models, five explainers) -> main findings
+% (RQ1-RQ5) -> implication for model validation and adverse-action notices.
+\end{abstract}
+
+\noindent\textbf{Keywords:} credit risk; explainable AI; Shapley values; model validation; SAFE AI; simulation
+
+\section{Introduction}
+% Regulatory demand for explanations (EU AI Act high-risk credit scoring,
+% adverse-action reasons); SHAP as industry default; the unverifiability
+% problem; known-truth simulation as the remedy; RQ1-RQ5; contributions.
+
+\section{Related work}
+% Shapley attribution (Lundberg & Lee 2017); interventional vs conditional
+% (Chen et al. 2020; Aas et al. 2021); XAI in credit risk (Bussmann et al.
+% 2021); SAFE AI and rank graduation metrics (Giudici & Raffinetti 2021, 2025;
+% Babaei et al. 2025; Giudici & Kolesnikov 2026); synthetic benchmarks.
+
+\section{Simulation design}
+\subsection{Features and dependence}
+\subsection{True default process}
+\subsection{Exact ground-truth explanations}
+
+\section{Models and explanation methods}
+
+\section{Evaluation metrics}
+\subsection{Fidelity to the truth}
+\subsection{Truth-free accuracy and explainability measures}
+
+\section{Results}
+\subsection{Accuracy}
+\subsection{Recovery of the true drivers}
+\subsection{Correlated proxies}
+\subsection{Model error versus explainer error}
+\subsection{Do validation measures agree with the truth?}
+\subsection{Reason codes for individual borrowers}
+
+\section{Discussion}
+\subsection{Implications for model validation}
+\subsection{Limitations}
+
+\section{Conclusion}
+
+\section*{Data and code availability}
+All data are simulated. Code to reproduce every result is available from the corresponding author on reasonable request.
+
+\section*{Use of AI tools}
+AI tools were used in preparing the manuscript.
+
+\section*{Declaration of competing interest}
+The authors declare no competing interests.
+
+\section*{Funding}
+This research received no external funding.
+
+\bibliographystyle{apalike}
+\bibliography{refs}
+\end{document}
