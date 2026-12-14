@@ -12,6 +12,7 @@ One CSV row per (cell, replication, model, explainer, truth key).
 
 Usage:  python scripts/02_run_grid.py --config configs/grid.yaml --jobs 4
         python scripts/02_run_grid.py --quick        (tiny grid for checking)
+Each finished cell is saved to results/raw/<config>_cells/; re-running the same command resumes.
 """
 from __future__ import annotations
 
@@ -127,7 +128,7 @@ def run_cell(scenario, rho, n, dr, rep, cfg):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=str(ROOT / "configs" / "grid.yaml"))
-    ap.add_argument("--jobs", type=int, default=1)
+    ap.add_argument("--jobs", type=int, default=-2, help="parallel workers; -2 = all cores but one")
     ap.add_argument("--quick", action="store_true")
     a = ap.parse_args()
     cfg = yaml.safe_load(open(a.config))
@@ -137,11 +138,26 @@ def main():
                    n_background=100)
     cells = list(itertools.product(cfg["scenarios"], cfg["rho"], cfg["n_train"],
                                    cfg["default_rate"], range(cfg["replications"])))
-    out = ROOT / "results" / "raw"; out.mkdir(parents=True, exist_ok=True)
+    tag = "quick" if a.quick else Path(a.config).stem
+    out = ROOT / "results" / "raw"
+    part = out / f"{tag}_cells"; part.mkdir(parents=True, exist_ok=True)
+
+    def cell_file(c):
+        sc, rho, n, dr, rep = c
+        return part / f"{sc}_rho{rho}_n{n}_dr{dr}_rep{rep}.csv"
+
+    def run_and_save(c):
+        rows = run_cell(*c, cfg)
+        tmp = cell_file(c).with_suffix(".tmp")
+        pd.DataFrame(rows).to_csv(tmp, index=False)
+        tmp.replace(cell_file(c))  # atomic: a cell file exists only when complete
+        return len(rows)
+
+    todo = [c for c in cells if not cell_file(c).exists()]
+    print(f"{len(cells)} cells, {len(cells) - len(todo)} already done, {len(todo)} to run", flush=True)
     from joblib import Parallel, delayed
-    res = Parallel(n_jobs=a.jobs, verbose=5)(delayed(run_cell)(*c, cfg) for c in cells)
-    df = pd.DataFrame([r for rows in res for r in rows])
-    tag = "quick" if a.quick else "grid"
+    Parallel(n_jobs=a.jobs, verbose=10)(delayed(run_and_save)(c) for c in todo)
+    df = pd.concat([pd.read_csv(cell_file(c)) for c in cells], ignore_index=True)
     df.to_csv(out / f"{tag}_results.csv", index=False)
     print(df.groupby(["rho", "model", "explainer", "truth"])[["auc", "spearman", "null_mass"]].mean().round(3))
 

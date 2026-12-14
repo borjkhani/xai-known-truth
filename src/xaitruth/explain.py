@@ -37,7 +37,8 @@ def shap_interventional(model, X: np.ndarray, background: np.ndarray, seed: int 
         return model.exact_shap(X, background)
     import shap
     if model.name == "GBM":
-        ex = shap.TreeExplainer(model.model_, data=background,
+        masker = shap.maskers.Independent(background, max_samples=background.shape[0])
+        ex = shap.TreeExplainer(model.model_, data=masker,
                                 feature_perturbation="interventional", model_output="raw")
         return np.asarray(ex.shap_values(X))
     masker = shap.maskers.Independent(background, max_samples=background.shape[0])

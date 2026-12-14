@@ -1,0 +1,13 @@
+# Pilot: every cell of the grid once, with smaller explanation samples (runtime check + first look)
+scenarios: [linear, nonlinear, interaction]
+rho: [0.0, 0.4, 0.8]
+n_train: [5000, 20000, 100000]
+default_rate: [0.02, 0.08]
+replications: 1
+n_test: 10000
+n_explain: 300
+n_explain_conditional: 30
+n_background: 200
+models: [Scorecard, GBM, NeuralNet]
+explainers: [shap_interventional, shap_conditional_gaussian, permutation_importance, shapley_lorenz, rge_refit]
+seed: 20261214
