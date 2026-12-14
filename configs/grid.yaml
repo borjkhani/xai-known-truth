@@ -7,7 +7,7 @@ replications: 30                              # independent portfolios per cell
 n_test: 20000                                 # accuracy evaluation sample
 n_explain: 1000                               # borrowers explained (local metrics)
 n_explain_conditional: 200                    # borrowers for conditional SHAP (costly)
-n_background: 500                             # background sample for SHAP
+n_background: 200                             # background sample for SHAP (same as pilot)
 models: [Scorecard, GBM, NeuralNet]
 explainers: [shap_interventional, shap_conditional_gaussian, permutation_importance,
              shapley_lorenz, rge_refit]

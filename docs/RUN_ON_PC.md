@@ -27,6 +27,15 @@ cd C:\Users\PICO_003\Documents\GitHub\xai-known-truth
 python scripts\02_run_grid.py --config configs\grid.yaml --jobs -2
 ```
 
+Quiet version (cooler PC, usable while it runs): 6 workers, one thread each, low priority.
+
+```bat
+set OMP_NUM_THREADS=1
+set MKL_NUM_THREADS=1
+set OPENBLAS_NUM_THREADS=1
+start "xai-run" /low python scripts\02_run_grid.py --config configs\grid.yaml --jobs 6
+```
+
 Leave the window open. To stop, press Ctrl+C; to continue later, run the same command.
 
 ## After it finishes
