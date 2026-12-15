@@ -164,7 +164,20 @@ expectations over a background sample, sum to $\eta(x)-\mathrm{E}\,\eta(X)$ and 
 null feature. The conditional values, $v(S)=\mathrm{E}[\eta(X)\mid Z_S=z_S]$, use the exact Gaussian
 conditional law of the latent copula and are estimated by antithetic permutation sampling with common random
 numbers. Both keys pass unit tests of additivity, of zero attribution to null features (interventional key)
-and of efficiency (conditional key).
+and of efficiency (conditional key). Figure~\ref{fig:shapley} illustrates both keys.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{../figures/fig_shapley_schematic.png}
+\caption{What a Shapley explanation is. (a) Exact interventional Shapley values of the true model for one
+simulated borrower (interaction scenario, $\rho=0.8$, true probability of default 33\%). Each bar moves the score
+from the average borrower's log-odds to this borrower's; the six largest contributions are shown and the other
+six are summed. (b) The two answer keys differ in how they fill in a feature that is left out. For a borrower with
+a given income, the interventional key draws the savings ratio from its whole distribution (circles), ignoring
+that savings move with income; the conditional key draws it from its distribution given that income (triangles).
+Background: 3,000 simulated borrowers at $\rho=0.8$.}
+\label{fig:shapley}
+\end{figure}
+
 
 
 \section{Models and explanation methods}
@@ -173,7 +186,19 @@ weight of evidence \citep{siddiqi2006} and fits an $L_2$-penalised logistic regr
 histogram trees of depth four, learning rate 0.03 and early stopping on a 20\% validation split. The neural
 network is a multilayer perceptron with two hidden layers (64 and 32 ReLU units) on standardised inputs,
 trained with Adam and early stopping. An oracle equal to the true log-odds is explained by the same methods,
-which isolates the error of the explanation method from the error of the fitted model.
+which isolates the error of the explanation method from the error of the fitted model. Figure~\ref{fig:models} sketches the three models.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{../figures/fig_models_schematic.png}
+\caption{The three model classes. (a) The logistic scorecard bins each characteristic, replaces each bin by its
+weight of evidence and adds the weighted values, so its log-odds is a sum of one step function per
+characteristic. (b) Gradient boosting adds many shallow trees (depth four in our models), each fitted to the
+errors of those before it; splits on several characteristics let it capture curves and interactions. (c) The
+neural network passes the twelve standardised characteristics through two hidden layers of 64 and 32 ReLU units
+(drawn reduced) to one output.}
+\label{fig:models}
+\end{figure}
+
 
 \paragraph{Explanations.} All attributions are computed on the log-odds scale. Interventional Shapley values
 use an independent background of 200 training borrowers: they are exact for the scorecard (an additive
