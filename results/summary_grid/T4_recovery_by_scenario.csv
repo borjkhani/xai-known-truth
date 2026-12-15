@@ -1,0 +1,10 @@
+scenario,model,spearman,spearman_ci95,local_rel_error,local_rel_error_ci95,reason_codes,reason_codes_ci95
+interaction,GBM,0.8986,0.0089,0.4017,0.0141,0.6174,0.0089
+interaction,NeuralNet,0.7325,0.0289,0.6952,0.028,0.5212,0.0154
+interaction,Scorecard,0.8943,0.0097,0.574,0.0256,0.6116,0.0098
+linear,GBM,0.8935,0.0102,0.413,0.0144,0.674,0.0093
+linear,NeuralNet,0.5481,0.0406,0.7035,0.0302,0.4977,0.0221
+linear,Scorecard,0.8802,0.0128,0.5132,0.0252,0.6634,0.011
+nonlinear,GBM,0.8957,0.009,0.4082,0.0143,0.6148,0.0092
+nonlinear,NeuralNet,0.7218,0.0304,0.7032,0.0287,0.5162,0.016
+nonlinear,Scorecard,0.8875,0.0103,0.5625,0.0275,0.6123,0.0099

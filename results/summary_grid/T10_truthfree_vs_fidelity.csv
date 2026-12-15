@@ -1,0 +1,4 @@
+measure,across,within
+AUC / RGA,0.239,0.713
+Brier score,-0.206,0.466
+Bootstrap stability,0.701,0.433

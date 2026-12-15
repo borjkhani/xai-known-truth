@@ -1,0 +1,13 @@
+scenario,model,auc,auc_ci95,brier,brier_ci95
+interaction,GBM,0.8333,0.0022,0.038,0.0018
+interaction,NeuralNet,0.761,0.0123,0.0443,0.0019
+interaction,Oracle,0.845,0.0021,0.037,0.0018
+interaction,Scorecard,0.8196,0.0024,0.0401,0.0019
+linear,GBM,0.7366,0.0022,0.0437,0.0021
+linear,NeuralNet,0.6429,0.0103,0.0522,0.0022
+linear,Oracle,0.7571,0.0016,0.0431,0.002
+linear,Scorecard,0.7319,0.0026,0.044,0.0021
+nonlinear,GBM,0.8207,0.002,0.0388,0.0018
+nonlinear,NeuralNet,0.7453,0.0123,0.0447,0.0019
+nonlinear,Oracle,0.833,0.002,0.0379,0.0018
+nonlinear,Scorecard,0.8075,0.0023,0.0407,0.0019
