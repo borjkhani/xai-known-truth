@@ -48,3 +48,25 @@ git push
 ```
 
 Only the merged CSV is pushed (`results/raw/` is otherwise ignored; add it with `git add -f` if git refuses). Tell me when it is pushed, and I will make the paper figures and write the results.
+
+## Revision run (referee round 1, configs/grid_v2.yaml)
+
+**Simple version.** Same experiment again, with a fixed neural network, three extra
+models (plain logistic regression, a GAM and a screened scorecard) and reasons for
+decline checked only for declined applicants. The first run's results stay where they are;
+this run writes to its own folder.
+
+**Scientific version.** `--config configs/grid_v2.yaml` runs all 1,620
+portfolios with six models. The seeds are process-independent, so Scorecard and GBM
+reproduce the first run exactly (a built-in consistency check). Output:
+`results/raw/grid_v2_cells/` and `results/raw/grid_v2_results.csv`.
+
+```bat
+cd %USERPROFILE%\Documents\GitHub\xai-known-truth
+conda activate xai
+git pull
+set OMP_NUM_THREADS=1
+set MKL_NUM_THREADS=1
+set OPENBLAS_NUM_THREADS=1
+start "xai-run-v2" cmd /c "for /l %i in (1,1,20) do python scripts\02_run_grid.py --config configs\grid_v2.yaml --jobs 16"
+```

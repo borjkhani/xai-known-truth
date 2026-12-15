@@ -102,17 +102,54 @@ class GBM:
 
 
 class NeuralNet:
-    name = "NeuralNet"
+    """MLP with early stopping on validation LOG LOSS and a small tuning grid.
 
-    def __init__(self, seed: int = 0, hidden=(64, 32), alpha: float = 1e-3):
+    scikit-learn's built-in early stopping monitors validation accuracy, which
+    with rare defaults rewards a constant prediction and stops training almost
+    at once. Here each epoch is one partial_fit pass; the weights with the lowest
+    validation log loss are kept (patience 20 epochs). The grid (2 widths x
+    3 L2 penalties) is searched on the same 20% validation split.
+    """
+    name = "NeuralNet"
+    GRID = [((64, 32), 1e-4), ((64, 32), 1e-3), ((64, 32), 1e-2),
+            ((32, 16), 1e-4), ((32, 16), 1e-3), ((32, 16), 1e-2)]
+
+    def __init__(self, seed: int = 0, hidden=None, alpha=None, max_epochs: int = 300, patience: int = 20):
         self.seed, self.hidden, self.alpha = seed, hidden, alpha
+        self.max_epochs, self.patience = max_epochs, patience
+
+    def _train(self, Xtr, ytr, Xva, yva, hidden, alpha):
+        import copy
+        from sklearn.metrics import log_loss
+        m = MLPClassifier(hidden_layer_sizes=hidden, alpha=alpha, learning_rate_init=1e-3,
+                          batch_size=256, random_state=self.seed)
+        best, best_state, wait = np.inf, None, 0
+        for _ in range(self.max_epochs):
+            m.partial_fit(Xtr, ytr, classes=np.array([0, 1]))
+            ll = log_loss(yva, np.clip(m.predict_proba(Xva)[:, 1], 1e-12, 1 - 1e-12), labels=[0, 1])
+            if ll < best - 1e-6:
+                best, best_state, wait = ll, (copy.deepcopy(m.coefs_), copy.deepcopy(m.intercepts_)), 0
+            else:
+                wait += 1
+                if wait >= self.patience:
+                    break
+        m.coefs_, m.intercepts_ = best_state
+        return m, best
 
     def fit(self, X, y):
+        X = np.asarray(X, float)
         self.sc_ = StandardScaler().fit(X)
-        self.model_ = MLPClassifier(hidden_layer_sizes=self.hidden, alpha=self.alpha,
-                                    early_stopping=True, validation_fraction=0.2,
-                                    n_iter_no_change=20, max_iter=500,
-                                    random_state=self.seed).fit(self.sc_.transform(X), y)
+        Z = self.sc_.transform(X)
+        rng = np.random.default_rng(self.seed)
+        idx = rng.permutation(len(y)); cut = int(0.8 * len(y))
+        tr, va = idx[:cut], idx[cut:]
+        grid = ([(self.hidden, 1e-3 if self.alpha is None else self.alpha)] if self.hidden is not None else self.GRID)
+        best = (np.inf, None)
+        for h, a in grid:
+            m, ll = self._train(Z[tr], y[tr], Z[va], y[va], h, a)
+            if ll < best[0]:
+                best = (ll, m, h, a)
+        _, self.model_, self.hidden_, self.alpha_ = best
         return self
 
     def predict_proba(self, X):
@@ -123,4 +160,108 @@ class NeuralNet:
         return logit(p)
 
 
-MODELS = {"Scorecard": LogisticScorecard, "GBM": GBM, "NeuralNet": NeuralNet}
+class LogitRaw:
+    """Plain logistic regression on standardised raw characteristics (no binning).
+
+    Additive and linear in each input, so interventional SHAP is exact:
+    phi_j = beta_j * (z_j - mean_background z_j).
+    """
+    name = "LogitRaw"
+
+    def __init__(self, C: float = 1.0):
+        self.C = C
+
+    def fit(self, X, y):
+        self.sc_ = StandardScaler().fit(X)
+        self.lr_ = LogisticRegression(C=self.C, max_iter=2000).fit(self.sc_.transform(X), y)
+        return self
+
+    def decision_function(self, X):
+        return self.lr_.decision_function(self.sc_.transform(np.asarray(X, float)))
+
+    def predict_proba(self, X):
+        return self.lr_.predict_proba(self.sc_.transform(np.asarray(X, float)))[:, 1]
+
+    def exact_shap(self, X, background):
+        Z, Zb = self.sc_.transform(X), self.sc_.transform(background)
+        return self.lr_.coef_[0] * (Z - Zb.mean(axis=0))
+
+
+class GAM:
+    """Glass-box additive model: per-feature quantile transform -> cubic B-spline
+    basis (6 knots) -> L2 logistic regression. Its log-odds is a sum of one smooth
+    curve per characteristic, so interventional SHAP is exact (sum of each
+    feature's basis terms minus their background mean)."""
+    name = "GAM"
+
+    def __init__(self, n_knots: int = 6, C: float = 1.0):
+        self.n_knots, self.C = n_knots, C
+
+    def _basis(self, X):
+        from sklearn.preprocessing import SplineTransformer
+        U = self.qt_.transform(np.asarray(X, float))
+        return self.sp_.transform(U)
+
+    def fit(self, X, y):
+        from sklearn.preprocessing import QuantileTransformer, SplineTransformer
+        X = np.asarray(X, float)
+        self.qt_ = QuantileTransformer(n_quantiles=min(200, len(X)), output_distribution="uniform", subsample=200_000,
+                                       random_state=0).fit(X)
+        self.sp_ = SplineTransformer(n_knots=self.n_knots, degree=3, extrapolation="constant").fit(self.qt_.transform(X))
+        self.p_ = X.shape[1]
+        self.lr_ = LogisticRegression(C=self.C, max_iter=3000).fit(self._basis(X), y)
+        return self
+
+    def decision_function(self, X):
+        return self.lr_.decision_function(self._basis(X))
+
+    def predict_proba(self, X):
+        return self.lr_.predict_proba(self._basis(X))[:, 1]
+
+    def exact_shap(self, X, background):
+        B, Bb = self._basis(X), self._basis(background)
+        contrib = self.lr_.coef_[0] * (B - Bb.mean(axis=0))
+        k = B.shape[1] // self.p_
+        return contrib.reshape(len(B), self.p_, k).sum(axis=2)
+
+
+class ScorecardIV(LogisticScorecard):
+    """WoE scorecard with information-value screening, as practitioners build it:
+    characteristics with IV < 0.02 ("not predictive") are dropped."""
+    name = "ScorecardIV"
+
+    def __init__(self, iv_min: float = 0.02, **kw):
+        super().__init__(**kw)
+        self.iv_min = iv_min
+
+    def fit(self, X, y):
+        super().fit(X, y)                       # bins, WoE and a full fit
+        X = np.asarray(X, float); pos, neg = y.sum(), (1 - y).sum()
+        iv = []                                 # IV on coarse classes (5 quantile bins), as in practice
+        for j in range(X.shape[1]):
+            q = np.unique(np.quantile(X[:, j], [0.2, 0.4, 0.6, 0.8]))
+            b = np.searchsorted(q, X[:, j], side="right"); nb = q.size + 1
+            bad = (np.bincount(b, weights=y, minlength=nb) + self.eps) / pos
+            good = (np.bincount(b, weights=1 - y, minlength=nb) + self.eps) / neg
+            iv.append(float(np.sum((bad - good) * np.log(bad / good))))
+        self.iv_ = np.array(iv)
+        self.keep_ = self.iv_ >= self.iv_min
+        W = self.transform(X)
+        self.lr_ = LogisticRegression(C=self.C, max_iter=2000).fit(W, y)
+        return self
+
+    def transform(self, X):
+        W = super().transform(X)
+        if hasattr(self, "keep_"):
+            W = W * self.keep_          # dropped characteristics contribute nothing
+        return W
+
+
+MODELS = {"Scorecard": LogisticScorecard, "ScorecardIV": ScorecardIV, "LogitRaw": LogitRaw, "GAM": GAM,
+          "GBM": GBM, "NeuralNet": NeuralNet}
+
+
+def make_model(name: str, seed: int = 0):
+    """Instantiate a model by name; only the stochastic models take a seed."""
+    cls = MODELS[name]
+    return cls(seed=seed) if name in ("GBM", "NeuralNet") else cls()

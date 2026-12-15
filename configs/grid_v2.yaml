@@ -1,0 +1,15 @@
+# Revision run (referee round 1): fixed neural net, three extra models, 3 bootstrap refits, decline-only reason codes
+scenarios: [linear, nonlinear, interaction]   # true default process
+rho: [0.0, 0.4, 0.8]                          # predictor correlation strength
+n_train: [5000, 20000, 100000]                # portfolio size
+default_rate: [0.02, 0.08]                    # low- and mid-default portfolios
+replications: 30                              # independent portfolios per cell
+n_test: 20000                                 # accuracy evaluation sample
+n_explain: 1000                               # borrowers explained (local metrics)
+n_explain_conditional: 200                    # borrowers for conditional SHAP (costly)
+n_background: 200                             # background sample for SHAP (same as pilot)
+models: [Scorecard, ScorecardIV, LogitRaw, GAM, GBM, NeuralNet]
+bootstrap_refits: 3                           # stability = mean Kendall over 3 bootstrap refits
+explainers: [shap_interventional, shap_conditional_gaussian, permutation_importance,
+             shapley_lorenz, rge_refit]
+seed: 20261214

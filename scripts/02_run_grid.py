@@ -33,7 +33,7 @@ from xaitruth import DRIVERS, NULLS, TrueModel, global_importance, interventiona
 from xaitruth import metrics as M
 from xaitruth.explain import (permutation_importance, shap_conditional_gaussian,
                               shap_interventional, shapley_lorenz)
-from xaitruth.models import MODELS
+from xaitruth.models import MODELS, make_model
 from xaitruth.safe_metrics import rga, rge
 from xaitruth.truth import conditional_shap
 
@@ -80,7 +80,7 @@ def run_cell(scenario, rho, n, dr, rep, cfg):
         if name == "Oracle":
             mdl = OracleModel(tm)
         else:
-            mdl = MODELS[name](seed=seed) if name != "Scorecard" else MODELS[name]()
+            mdl = make_model(name, seed)
             mdl.fit(X, y)
             fitted[name] = mdl
         ph = mdl.predict_proba(Xt)
@@ -95,18 +95,26 @@ def run_cell(scenario, rho, n, dr, rep, cfg):
 
         glob = {"permutation_importance": permutation_importance(mdl, Xt[:5000], yt[:5000], 3, seed),
                 "shapley_lorenz": shapley_lorenz(mdl, Xt[:1000], B, n_perm=10, n_bg=30, seed=seed)}
-        if name in ("Scorecard", "GBM", "NeuralNet") and "rge_refit" in cfg["explainers"]:
+        if name != "Oracle" and "rge_refit" in cfg["explainers"]:
             sub = rng.choice(n, size=min(n, 20_000), replace=False)
-            fac = (lambda nm=name: MODELS[nm]() if nm == "Scorecard" else MODELS[nm](seed=seed))
+            fac = ((lambda: MODELS["NeuralNet"](seed=seed, hidden=mdl.hidden_, alpha=mdl.alpha_))
+                   if name == "NeuralNet" else (lambda nm=name: make_model(nm, seed)))  # NN: reuse tuned settings
             glob["rge_refit"] = rge(fac, X[sub], y[sub], Xt[:5000], ph[:5000])
 
-        # truth-free stability: one bootstrap refit, Kendall of SHAP importance
+        # truth-free stability: B bootstrap refits, mean Kendall of SHAP importance with the original
         stab = np.nan
         if name != "Oracle":
-            bi = rng.integers(0, n, n)
-            m2 = (MODELS[name]() if name == "Scorecard" else MODELS[name](seed=seed + 11)).fit(X[bi], y[bi])
-            stab = kendalltau(global_importance(phi_i),
-                              global_importance(shap_interventional(m2, Xe[:300], B, seed))).statistic
+            taus = []
+            for b in range(cfg.get("bootstrap_refits", 1)):
+                bi = rng.integers(0, n, n)
+                m2 = make_model(name, seed + 11 + b)
+                if name == "NeuralNet" and hasattr(mdl, "hidden_"):
+                    m2 = MODELS[name](seed=seed + 11 + b, hidden=mdl.hidden_, alpha=mdl.alpha_)  # no re-tuning
+                m2.fit(X[bi], y[bi])
+                taus.append(kendalltau(global_importance(phi_i),
+                                       global_importance(shap_interventional(m2, Xe[:300], B, seed))).statistic)
+            stab = float(np.mean(taus))
+        rc_dec = M.declined_reason_codes(mdl.predict_proba(Xe), phi_i, truth_int)
 
         for ex, (key, phi, Xs) in expl.items():
             truth = truth_int if key == "interventional" else truth_cond
@@ -120,6 +128,8 @@ def run_cell(scenario, rho, n, dr, rep, cfg):
                          **{f"true_imp_{j}": Itrue[j] for j in range(len(Itrue))})
                 if tkey == key:  # local metrics only on the same borrowers
                     r.update(M.all_local(Xs, phi, tphi, DRIVERS))
+                    if ex == "shap_interventional":
+                        r.update(rc_dec)
                 rows.append(r)
         for ex, I_hat in glob.items():
             for tkey, Itrue in (("interventional", I_true_int), ("conditional", I_true_cond)):

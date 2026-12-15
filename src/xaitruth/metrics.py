@@ -104,3 +104,17 @@ def all_local(X, phi_hat, phi_true, driver_idx) -> dict:
                 local_corr=local_corr(phi_hat, phi_true),
                 reason_codes=reason_code_agreement(phi_hat, phi_true),
                 sign_agreement=sign_agreement(X, phi_hat, phi_true, driver_idx))
+
+
+def declined_reason_codes(pd_hat, phi_hat, phi_true, share: float = 0.2) -> dict:
+    """Reason codes as given in practice: only for declined applicants (the
+    `share` with the highest predicted PD). Returns top-3 and top-4 Jaccard
+    overlap with the true risk-increasing reasons and the rate at which the
+    first stated reason is the true first reason."""
+    pd_hat = np.asarray(pd_hat)
+    k = max(1, int(round(share * len(pd_hat))))
+    idx = np.argsort(-pd_hat)[:k]
+    a, b = phi_hat[idx], phi_true[idx]
+    first = [np.argmax(x) == np.argmax(t) for x, t in zip(a, b) if t.max() > 0]
+    return dict(rc_declined_top3=reason_code_agreement(a, b, 3), rc_declined_top4=reason_code_agreement(a, b, 4),
+                rc_declined_first=float(np.mean(first)) if first else float("nan"))
