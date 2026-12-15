@@ -1,4 +1,4 @@
-measure,across,within
-AUC / RGA,0.239,0.713
-Brier score,-0.206,0.466
-Bootstrap stability,0.701,0.433
+measure,across,within_portfolio,design_fixed
+auc,0.239,0.713,0.317
+brier,-0.206,0.466,0.101
+stability,0.701,0.433,0.085

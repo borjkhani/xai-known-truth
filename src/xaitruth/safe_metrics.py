@@ -21,8 +21,11 @@ Scientific description
   rank concordance between full-model predictions and predictions without
   feature k. Both "refit" (drop the column and re-train) and "mask"
   (replace the column by background values) variants are available.
-  NOTE: implementation details to be confirmed against the original papers
-  (and with Prof. Giudici) before the final runs.
+  Choices used in the paper (stated in its Section 4): the "refit" variant,
+  re-training on a subsample of at most 20,000 borrowers, evaluated on 5,000
+  test borrowers. The "mask" variant is kept for comparison. Whether refit or
+  mask matches the authors' intended definition is an open question we put to
+  the method's authors.
 * Lorenz Zonoid of predictions (Giudici & Raffinetti, 2020): the Gini
   coefficient of non-negative predictions, 2 Cov(yhat, r(yhat)) / (n mean).
 """

@@ -23,18 +23,18 @@ interactions, and compute the exact Shapley values of the true process under bot
 gradient boosting and a neural network are fitted and explained with interventional and conditional SHAP,
 permutation importance, Shapley--Lorenz values and Rank Graduation Explainability. With enough data the
 scorecard and gradient boosting recover the true ranking of drivers almost perfectly (Spearman 0.97 at
-100,000 borrowers) and the direction of every driver in more than 99\% of cases, but with 5,000 borrowers
+100,000 borrowers) and the direction of 99\% of drivers, but with 5,000 borrowers
 the ranking agreement falls to about 0.8, the neural network's to 0.35, and only about half of each
 borrower's top three reasons for decline are the true ones. Look-alike features receive 10--19\% of the
-importance in small samples although they have no effect; this blame comes from estimation noise rather
-than from correlation, whereas under the conditional definition the same look-alikes legitimately earn up to
+importance in small samples although they have no effect; this blame shrinks with sample size but not with
+weaker correlation, so it reflects estimation noise, whereas under the conditional definition the same look-alikes legitimately earn up to
 12\%, so whether proxy credit is an error depends on which question the explanation answers. The
-practitioner's Gaussian conditional explainer adds an error floor of about 0.22--0.28 even on the true model.
-Within a portfolio, the most accurate model is also the best-explained one in 86\% of cases, while across
-settings bootstrap stability tracks explanation quality far better than accuracy does. For binary default,
-Rank Graduation Accuracy equals the AUC. We conclude that accuracy is a useful but incomplete guide to
-explanation quality, and that validators should report sample size, the conditional or interventional
-choice, and explanation stability alongside any Shapley-based reason codes.
+practitioner's Gaussian conditional explainer has an error of about 0.22--0.28 even on the true model. The most
+accurate model is also the best-explained one in 86\% of portfolios, but no more often than a rule that always
+picks gradient boosting, and once the design is held fixed neither accuracy nor explanation stability says much
+about explanation quality. The number of defaults the model was trained on is the best guide. We conclude that
+validators should report the number of defaults, the Shapley definition used and the sample-size sensitivity of
+any Shapley-based reason codes, rather than infer explanation quality from accuracy.
 \end{abstract}
 
 \noindent\textbf{Keywords:} credit risk; explainable AI; Shapley values; model validation; SAFE AI; simulation
@@ -44,7 +44,9 @@ Lenders increasingly score applicants with machine-learning models such as gradi
 networks, which usually rank borrowers better than the logistic scorecard \citep{lessmann2015}, and must still
 explain each decision to the applicant, to model validators and to supervisors. The EU Artificial Intelligence
 Act classifies creditworthiness assessment of natural persons as a high-risk use \citep{euaiact2024}, and US
-lenders must state the principal reasons for adverse action \citep{regb}.
+lenders must state the specific principal reasons for adverse action \citep{regb} even when the model is a complex
+algorithm \citep{cfpb2022}. The European Banking Authority has discussed the explainability of machine-learning
+models for internal ratings \citep{eba2023}.
 The usual answer is a Shapley-value attribution \citep{lundberg2017}, which splits a borrower's score into
 one contribution per characteristic, and its use in credit risk management is well established
 \citep{bussmann2021}. Yet on real portfolios no one knows the true drivers of default, so no one can check
@@ -73,10 +75,19 @@ Shapley values attribute a prediction to its inputs through the value function $
 \citep{strumbelj2014,lundberg2017}, and exact algorithms exist for tree ensembles \citep{lundberg2020}. When predictors are dependent, the choice of $v(S)$ matters. The interventional
 choice breaks the dependence and evaluates the model off the data manifold; the conditional choice respects
 the dependence and can assign credit to features that the model does not use \citep{chen2020}.
-\citet{janzing2020} argue for the interventional choice on causal grounds, and \citet{kumar2020} discuss
-problems with both as measures of feature importance. Estimating
+\citet{janzing2020} argue for the interventional choice on causal grounds, \citet{heskes2020} propose causal
+Shapley values, \citet{sundararajan2020} show that different value functions yield different ``Shapley values'', and
+\citet{covert2021} unify removal-based explanations; \citet{kumar2020} discuss problems with both choices as
+measures of feature importance. Permutation-based importance can extrapolate far outside the data when features
+are dependent \citep{hooker2021}, and explanations can be manipulated to hide a model's true behaviour
+\citep{slack2020}. Synthetic benchmarks with a known ground truth have been proposed for evaluating explanation
+methods in general \citep{liu2021synthetic,agarwal2022openxai}; our study builds such a benchmark for credit
+scoring, with exact interventional and Monte Carlo conditional Shapley keys, the model classes used by banks and the
+validation measures used in practice. Estimating
 conditional values requires a model of the feature distribution, and \citet{aas2021} propose Gaussian and
-related approximations. In credit risk, \citet{bussmann2021} combine Shapley values with correlation
+related approximations. In credit risk, \citet{bracke2019} apply Shapley-based explanations to a default model at the Bank of England,
+\citet{bucker2022} discuss transparency, auditability and explainability of machine-learning credit scoring, and
+\citet{bussmann2021} combine Shapley values with correlation
 networks to explain a gradient-boosting scoring model. The SAFE AI framework of Giudici and coauthors
 measures accuracy, explainability and robustness on a common rank-based scale: Shapley--Lorenz values
 decompose the Lorenz Zonoid of the predictions \citep{giudici2021slx}, Rank Graduation Accuracy (RGA)
@@ -149,7 +160,7 @@ process. A truth-free branch computes the accuracy and explainability measures a
 look-alike proxies, which have no effect on default; the noise feature is independent. (b) True effect shapes on the
 log-odds scale in the linear scenario (dashed) and the nonlinear and interaction scenarios (solid); the income effect is
 the same in all scenarios. (c) True importance (mean absolute Shapley value) of each feature under the interventional
-(``true to the model'') and conditional (``true to the data'') keys, averaged over the 60 interaction-scenario portfolios
+(``true to the model'') and conditional (``true to the data'') keys, averaged over the 180 interaction-scenario portfolios
 at $\rho=0.8$. Under the conditional key the proxies earn 12\% of total importance.}
 \label{fig:dgp}
 \end{figure}
@@ -167,7 +178,9 @@ to feature $j$, and symmetrically to $k$. The values are therefore exact up to t
 expectations over a background sample, sum to $\eta(x)-\mathrm{E}\,\eta(X)$ and are exactly zero for every
 null feature. The conditional values, $v(S)=\mathrm{E}[\eta(X)\mid Z_S=z_S]$, use the exact Gaussian
 conditional law of the latent copula and are estimated by antithetic permutation sampling with common random
-numbers. Both keys pass unit tests of additivity, of zero attribution to null features (interventional key)
+numbers (32 permutations, 128 inner draws). This key is therefore a Monte Carlo estimate rather than exact, and for
+the three count features it conditions on the latent copula value, which is slightly finer than conditioning on
+the observed count. Both keys pass unit tests of additivity, of zero attribution to null features (interventional key)
 and of efficiency (conditional key). Figure~\ref{fig:shapley} illustrates both keys.
 
 \begin{figure}[!htbp]\centering
@@ -187,10 +200,14 @@ strips are offset sideways for visibility and share the same income.}
 
 \section{Models and explanation methods}
 \paragraph{Models.} The logistic scorecard bins each predictor at ten quantiles, replaces each bin by its
-weight of evidence \citep{siddiqi2006} and fits an $L_2$-penalised logistic regression. Gradient boosting uses XGBoost \citep{chen2016} with
+weight of evidence \citep{siddiqi2006} and fits an $L_2$-penalised logistic regression
+(inverse penalty $C=1$, no class weights) on all twelve characteristics, without the information-value screening a
+practitioner would normally apply. Gradient boosting uses XGBoost \citep{chen2016} with
 histogram trees of depth four, learning rate 0.03 and early stopping on a 20\% validation split. The neural
 network is a multilayer perceptron with two hidden layers (64 and 32 ReLU units) on standardised inputs,
-trained with Adam and early stopping. An oracle equal to the true log-odds is explained by the same methods,
+trained with Adam and scikit-learn's default early stopping, which monitors validation accuracy on a 20\%
+split. With rare defaults this criterion can stop training almost at once, which explains part of the network's
+weakness at small samples (Section~\ref{sec:limits}). An oracle equal to the true log-odds is explained by the same methods,
 which isolates the error of the explanation method from the error of the fitted model. Figure~\ref{fig:models} sketches the three models.
 
 \begin{figure}[!htbp]\centering
@@ -211,9 +228,10 @@ model), exact TreeSHAP for gradient boosting, and permutation estimates for the 
 values follow the Gaussian approach of \citet{aas2021}: the validator, who does not know the copula, fits a
 multivariate normal to the standardised predictors and samples the absent features from its conditional law.
 Global importance is also measured by permutation importance (the rise in log loss when a column is
-shuffled; \citealp{fisher2019}), by Shapley--Lorenz values \citep{giudici2021slx} and by Rank Graduation Explainability,
+shuffled; \citealp{fisher2019}), by Shapley--Lorenz values \citep{giudici2021slx}, with coalitions evaluated by marginalising absent features over
+a background sample rather than by refitting a model for each coalition as in the original proposal, and by Rank Graduation Explainability,
 $\mathrm{RGE}_k = 1-\mathrm{RGA}(\hat y,\hat y_{-k})$, where $\hat y_{-k}$ are the predictions of the model
-refitted without feature $k$ \citep{babaei2025}.
+refitted without feature $k$ on a subsample of at most 20,000 borrowers \citep{babaei2025}.
 
 
 \section{Evaluation metrics}
@@ -250,7 +268,8 @@ against 0.820). The neural network needs far more data than the other models (Fi
 AUC rises from $0.598\pm0.015$ at 5,000 borrowers to $0.798$ at 100,000. With 5,000 borrowers and a 2\%
 default rate (about 100 defaults) it fails to learn in 79\% of portfolios (AUC below 0.55; mean 0.482), so
 its explanations in that corner describe a nearly constant model. RGA equals the AUC in all 6,480 model--portfolio
-evaluations (largest difference $2\times10^{-16}$), as expected for a binary outcome.
+evaluations (largest difference $2\times10^{-16}$), as its construction implies for a binary outcome
+\citep{giudici2025rga}; we therefore report the AUC.
 
 \begin{figure}[!htbp]\centering
 \makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig3_accuracy.png}}
@@ -265,7 +284,10 @@ throughout.}
 Interventional SHAP of the scorecard and of gradient boosting recovers the true ranking of drivers well once
 the sample is large (Figure~\ref{fig:rec}a): the Spearman correlation with the true importance is
 $0.965\pm0.001$ and $0.967\pm0.001$ at 100,000 borrowers, $0.92$--$0.93$ at 20,000, but only $0.77\pm0.01$ and
-$0.80\pm0.01$ at 5,000. The neural network lags at every size ($0.35\pm0.04$, $0.73\pm0.03$, $0.92$). Direction
+$0.80\pm0.01$ at 5,000. The neural network lags at every size ($0.35\pm0.04$, $0.73\pm0.03$, $0.92$). Because the four no-effect
+features tie at zero in the truth, a rank correlation over all twelve features partly rewards placing drivers above
+them; over the eight drivers alone the agreement is similar (0.77--0.79 at 5,000 borrowers and 0.95 at 100,000 for
+the scorecard and gradient boosting, 0.36 and 0.90 for the neural network). Direction
 is almost always right: the sign of every driver's effect is recovered in 99.7\% (scorecard), 99.1\% (gradient
 boosting) and 89.6\% (neural network) of cases, and the estimated top five contains on average 4.3 (scorecard), 4.5 (gradient boosting) and 3.8 (neural
 network) of the five truly most important drivers.
@@ -297,7 +319,9 @@ this misplaced credit hardly depends on the correlation: pooled over sample size
 0.072 for gradient boosting at $\rho=0$, 0.4 and 0.8, and it does not rise at all for the scorecard (0.088,
 0.079, 0.074). Proxy blame under interventional SHAP is therefore mostly estimation noise---models fitting
 spurious structure in features that carry no signal---and it shrinks with sample size, not with weaker
-correlation. The pure-noise feature receives a further 2--5\%.
+correlation. The pure-noise feature receives a further 0.7--6.6\% (most for the neural network at 5,000 borrowers), comparable to
+a single proxy, which supports the reading that proxy credit is estimation noise. At $\rho=0$ the three look-alikes are
+uncorrelated with their drivers and act as additional noise features.
 
 The conditional key tells a different story (Figure~\ref{fig:proxy}a). Because a proxy carries information
 about its driver, the exact conditional Shapley values of the true model give the three proxies 0, 6.3\% and
@@ -318,13 +342,14 @@ SHAP of the fitted models, whose correct value is zero. 95\% confidence interval
 \end{figure}
 
 \subsection{Model error versus explainer error}
-For interventional SHAP the explainer is exact for the scorecard and for gradient boosting (TreeSHAP), so
-every error reported above is model error; only the neural network's permutation estimates add sampling error
-of their own. For conditional explanations the picture differs (Figure~\ref{fig:err}). Applied to the true
+For interventional SHAP the explainer is exact for the scorecard and for gradient boosting (TreeSHAP), and the
+explainer and the truth use the same background sample, so every error reported above is model error; only the
+neural network's permutation estimates (about 240 model evaluations per borrower) add sampling error of their own. For conditional explanations the picture differs (Figure~\ref{fig:err}). Applied to the true
 model, the Gaussian conditional explainer already has a median relative error of 0.22--0.28 against the exact
 conditional values, rising with correlation, although it still ranks the drivers well (Spearman 0.96--0.98)
-and gets 78--83\% of the top three reasons right. This is the explainer's floor: the Gaussian approximation of
-lognormal, Poisson and beta marginals. Fitted models add the rest. For gradient boosting the total error is
+and gets 78--83\% of the top three reasons right. This floor combines the Gaussian approximation of lognormal,
+Poisson and beta marginals with the Monte Carlo error of both the explainer and the conditional truth, which we have
+not separated. Fitted models add the rest. For gradient boosting the total error is
 about 0.47, so roughly half of it is explainer error. For the scorecard it exceeds 1 (1.51 at $\rho=0$, 1.13 at
 $\rho=0.8$), worse than reporting zero. A likely reason is that Gaussian sampling produces values outside the observed
 range, which the binned scorecard maps to its extreme, sparsely estimated bins. The combination of a step-function model with an
@@ -341,31 +366,43 @@ intervals.}
 \end{figure}
 
 \subsection{Do validation measures agree with the truth?}
-We call the best-explained model, in each portfolio, the fitted model whose interventional SHAP attributions
-are closest to the truth. Gradient boosting is best explained in 1,462 of the 1,620 portfolios, the scorecard in
-130 and the neural network in 28. Choosing the model with the highest AUC picks the best-explained model in
-85.9\% of portfolios, and the lowest Brier score in 87.0\% (Figure~\ref{fig:val}a). The right-pick rate is
-lower when predictors are strongly correlated (81--83\% at $\rho=0.8$ against 88--94\% at $\rho=0$) and much
-lower in the linear scenario (66.7\%, against 93.3\% nonlinear and 97.8\% interaction), where gradient boosting and
-the scorecard are nearly equally accurate but not equally well explained. When the AUC picks the wrong model the
-cost is modest: the chosen model's attribution error exceeds the best one's by 0.06 on average (median 0.03).
+We call the best-explained model, in each portfolio, the fitted model whose interventional SHAP attributions have
+the smallest median relative error. Gradient boosting is best explained in 1,462 of the 1,620 portfolios (90.2\%),
+the scorecard in 130 and the neural network in 28. Choosing the model with the highest AUC picks the best-explained
+model in 85.9\% of portfolios, and the lowest Brier score in 87.0\%. Both do slightly worse than the trivial rule
+``always choose gradient boosting'' (90.2\%), so in our design accuracy adds no information beyond the choice of
+model class. In a head-to-head comparison of the two models a bank would most often weigh, gradient boosting and the
+scorecard, the more accurate one is also the better-explained one in 88.1\% of portfolios, but only in 72.0\% in the
+linear scenario, where the two are nearly equally accurate. The verdict also depends on how fidelity is measured:
+if the best-explained model is defined by the rank correlation of global importance or by reason-code agreement
+instead of the local error, every truth-free rule, and the always-boosting rule, picks it in only 40--49\% of
+portfolios, because the two stronger models then differ little.
 
-The more interesting result is the contrast between comparisons within and across portfolios
-(Figure~\ref{fig:val}b). Within one portfolio, the AUC is the best guide (Spearman 0.71 between AUC and
-explanation fidelity, centred on the portfolio mean), ahead of the Brier score (0.47) and bootstrap stability
-(0.43). Across portfolios, which is the comparison a supervisor makes between banks or a validator makes between
-data sets, the AUC hardly tells whether explanations can be trusted (0.24), the Brier score points the wrong way
-($-0.21$, largely because rare defaults lower the Brier score while making explanations worse), and bootstrap stability
-is by far the best indicator (0.70). Stability alone is a poor way to choose between models (it picks the best-
-explained model in only 25\% of portfolios, since the rigid scorecard is the most stable model), but it is a good
-signal of whether any model's explanations can be trusted.
+Which number tells a validator whether explanations can be trusted at all? Across all portfolios, bootstrap stability
+correlates strongly with explanation fidelity (Spearman 0.70) and the AUC only weakly (0.24); the Brier score points
+the wrong way ($-0.21$), largely because rare defaults lower the Brier score while making explanations worse
+(Figure~\ref{fig:val}b). These raw correlations are, however, driven by the design. The number of defaults in the
+training sample and the model class explain 83.7\% of the variance of the explanation error in a linear model
+($R^2$; factors: model, $\log_{10}$ defaults and their interaction, scenario and $\rho$); adding the AUC and
+stability raises this only to 85.0\%. Once the design cell and the model are held fixed, the correlations fall to
+0.32 for the AUC, 0.10 for the Brier score and 0.09 for stability. Within strata of equal sample size and default
+rate, stability correlates with fidelity at only 0.12--0.35, and between the scorecard and gradient boosting it is
+negatively related to fidelity in every stratum: the rigid scorecard is the most stable model (mean stability 0.77
+against 0.67 for gradient boosting) but not the best explained. The strongest single guide to explanation quality is
+therefore not a validation statistic but the number of defaults the model was trained on (Figure~\ref{fig:val}a):
+the median relative error of gradient-boosting attributions falls from 0.68 with 100 defaults to 0.19 with 8,000,
+and the scorecard and the neural network need about 400 to 2,000 defaults to reach the level that gradient boosting
+reaches with 100.
 
 \begin{figure}[!htbp]\centering
 \makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig7_validator.png}}
-\caption{Can a validator tell? (a) Percentage of the 180 portfolios per cell in which the model with the highest test
-AUC is also the best-explained model. (b) Spearman correlation between each truth-free measure and true
-explanation fidelity over 4,860 fitted model--portfolio pairs, across portfolios or within portfolios. The Brier
-score is sign-flipped so that higher means better.}
+\caption{Can a validator tell? (a) Median relative error of interventional SHAP against the truth, by the number of
+defaults in the training sample (training size $\times$ default rate); 180 or 360 portfolios per point, 95\% confidence
+intervals, logarithmic axis; the dotted line marks the error of reporting zero for every feature. (b) Spearman correlation
+between each truth-free measure and explanation fidelity (minus the error) over 4,860 fitted model--portfolio pairs:
+across all portfolios, within portfolios (each measure centred on its portfolio mean), and with the design held fixed
+(each measure centred on the mean of its scenario $\times$ $\rho$ $\times$ size $\times$ default-rate $\times$ model
+cell). The Brier score is sign-flipped so that higher means better.}
 \label{fig:val}
 \end{figure}
 
@@ -382,7 +419,8 @@ for the scorecard), as expected, since it credits proxies.
 \caption{Global importance methods compared at 100,000 training borrowers: rank agreement with the true
 interventional (``true to the model'') importance, so conditional SHAP is expected to differ where it credits
 proxies. Dashed ticks: the same method applied to the true model (RGE was not computed for the
-true model). Means over 540 portfolios; 95\% confidence intervals.}
+true model; for interventional SHAP the true model's explanation is the truth itself, so its tick at 1.0 is a reference
+only). Means over 540 portfolios; 95\% confidence intervals.}
 \label{fig:methods}
 \end{figure}
 
@@ -405,21 +443,23 @@ choice between interventional and conditional Shapley values is not a technicali
 look-alike feature is correct under one definition and an error under the other; the documentation of a model
 should state which question its explanations answer. Third, the practitioner's Gaussian conditional explainer
 has a sizeable error floor on non-Gaussian credit data and interacts badly with binned scorecards; it should
-not be used to produce adverse-action reasons for a WoE scorecard. Fourth, the model with the best AUC is
-usually, but not always, the best-explained one, and accuracy alone says little about whether explanations can
-be trusted across data sets. Explanation stability under resampling, which costs one refit, is a much better
-warning signal and could be added to the explainability pillar of frameworks such as SAFE AI
-\citep{babaei2025,giudici2026safe}. Finally, for a binary default outcome RGA coincides with the AUC, so its added
+not be used to produce adverse-action reasons for a WoE scorecard. Fourth, accuracy and explanation stability are weak guides to explanation quality once the sample and the model
+class are known: the most accurate model is usually the best explained, but no more often than a rule that always
+picks gradient boosting, and the most stable model is often a rigid one whose explanations are stable but wrong.
+The number of defaults behind a model is a far better guide, and the explainability pillar of frameworks such as
+SAFE AI \citep{babaei2025,giudici2026safe} could usefully report it, together with how much reason codes change
+across resamples of different size. Finally, for a binary default outcome RGA coincides with the AUC, so its added
 value lies in RGE and in continuous targets such as loss given default.
 
-\subsection{Limitations}
+\subsection{Limitations}\label{sec:limits}
 The simulation is stylised: twelve characteristics, a Gaussian copula and pairwise interactions only, chosen so
 that the truth can be computed exactly. Real portfolios have more features, missing values, reject-inference
-bias and drift. The neural network uses one fixed architecture without tuning and fails at the smallest sample
-with rare defaults; a tuned network would do better, although our larger samples show that the gap is not only
-a training artefact. The interventional explanations of the neural network are permutation estimates whose own
-sampling error we did not isolate. The conditional truth is itself estimated by Monte Carlo, with error small
-relative to the effects reported. Finally, we did not assess how well explanations recover the shape of each
+bias and drift. The neural network uses one fixed architecture without tuning, and its early stopping monitors accuracy, which
+favours a constant prediction when defaults are rare; its results at small samples therefore understate what a
+network trained on log loss could achieve. The scorecard keeps all twelve characteristics without the screening that
+practitioners apply, and reason codes are evaluated on all test borrowers, not only on declined applicants. The interventional explanations of the neural network are permutation estimates whose own
+sampling error we did not isolate. The conditional truth is itself a Monte Carlo estimate, and part of the conditional explainer's error floor may
+be Monte Carlo noise. Finally, we did not assess how well explanations recover the shape of each
 effect, which we leave to future work.
 
 \section{Conclusion}
@@ -427,10 +467,10 @@ On simulated portfolios where the true drivers of default are known, Shapley exp
 recover the main drivers and their direction reliably when data are plentiful, but not the individual reasons
 for a decision when samples are small or defaults are rare. Credit placed on look-alike features is an error
 or a correct answer depending on whether explanations are meant to be true to the model or to the data.
-Accuracy measures usually select the best-explained model, but they do not show whether its explanations can be
-trusted; explanation stability does this better. Model validation of explainable credit scoring should
-therefore report sample size, the Shapley definition used and the stability of explanations, not accuracy
-alone.
+Accuracy usually points to the best-explained model, but adds little to the choice of model class, and neither
+accuracy nor explanation stability tells a validator whether explanations can be trusted once the sample is known.
+The number of defaults is the best guide. Model validation of explainable credit scoring should therefore report
+the number of defaults, the Shapley definition used and the sample-size sensitivity of reason codes.
 
 \section*{Data and code availability}
 All data are simulated. Code to reproduce every result is available from the corresponding author on reasonable request.
