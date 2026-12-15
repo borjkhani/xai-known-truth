@@ -135,18 +135,22 @@ default rates gives 54 settings; each is replicated 30 times with independent se
 conditional attributions on 200. Figure~\ref{fig:pipeline} summarises the design and Figure~\ref{fig:dgp} the
 true process.
 
-\begin{figure}[t]\centering
-\includegraphics[width=\textwidth]{../docs/figures/pipeline.png}
+\begin{figure}[!htbp]\centering
+\makebox[\textwidth][c]{\includegraphics[width=7.2in]{../docs/figures/pipeline.png}}
 \caption{Study design. A default process that we write ourselves generates each loan portfolio; three model
 classes are fitted and explained, and every explanation is graded against the exact Shapley values of the true
 process. A truth-free branch computes the accuracy and explainability measures a validator would use.}
 \label{fig:pipeline}
 \end{figure}
 
-\begin{figure}[t]\centering
-\includegraphics[width=\textwidth]{../docs/figures/true_dgp.png}
-\caption{The answer key: dependence between the twelve characteristics, the true effect shapes, and true
-importance under the interventional (``true to the model'') and conditional (``true to the data'') keys.}
+\begin{figure}[!htbp]\centering
+\makebox[\textwidth][c]{\includegraphics[width=7.2in]{../docs/figures/true_dgp.png}}
+\caption{The answer key. (a) Latent correlations at $\rho=0.8$ (diagonal omitted); an asterisk marks the three
+look-alike proxies, which have no effect on default; the noise feature is independent. (b) True effect shapes on the
+log-odds scale in the linear scenario (dashed) and the nonlinear and interaction scenarios (solid); the income effect is
+the same in all scenarios. (c) True importance (mean absolute Shapley value) of each feature under the interventional
+(``true to the model'') and conditional (``true to the data'') keys, averaged over the 60 interaction-scenario portfolios
+at $\rho=0.8$. Under the conditional key the proxies earn 12\% of total importance.}
 \label{fig:dgp}
 \end{figure}
 
@@ -166,15 +170,16 @@ conditional law of the latent copula and are estimated by antithetic permutation
 numbers. Both keys pass unit tests of additivity, of zero attribution to null features (interventional key)
 and of efficiency (conditional key). Figure~\ref{fig:shapley} illustrates both keys.
 
-\begin{figure}[t]\centering
-\includegraphics[width=\textwidth]{../figures/fig_shapley_schematic.png}
+\begin{figure}[!htbp]\centering
+\makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig_shapley_schematic.png}}
 \caption{What a Shapley explanation is. (a) Exact interventional Shapley values of the true model for one
 simulated borrower (interaction scenario, $\rho=0.8$, true probability of default 33\%). Each bar moves the score
-from the average borrower's log-odds to this borrower's; the six largest contributions are shown and the other
+from the average borrower's log-odds to this borrower's (lavender raises risk, green lowers it); the six largest contributions are shown and the other
 six are summed. (b) The two answer keys differ in how they fill in a feature that is left out. For a borrower with
-a given income, the interventional key draws the savings ratio from its whole distribution (circles), ignoring
-that savings move with income; the conditional key draws it from its distribution given that income (triangles).
-Background: 3,000 simulated borrowers at $\rho=0.8$.}
+a given income, the interventional key draws the savings ratio from its whole distribution (crosses), ignoring
+that savings move with income; the conditional key draws it from its distribution given that income (diamonds).
+Background: 3,000 simulated borrowers at $\rho=0.8$; the two
+strips are offset sideways for visibility and share the same income.}
 \label{fig:shapley}
 \end{figure}
 
@@ -188,8 +193,8 @@ network is a multilayer perceptron with two hidden layers (64 and 32 ReLU units)
 trained with Adam and early stopping. An oracle equal to the true log-odds is explained by the same methods,
 which isolates the error of the explanation method from the error of the fitted model. Figure~\ref{fig:models} sketches the three models.
 
-\begin{figure}[t]\centering
-\includegraphics[width=\textwidth]{../figures/fig_models_schematic.png}
+\begin{figure}[!htbp]\centering
+\makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig_models_schematic.png}}
 \caption{The three model classes. (a) The logistic scorecard bins each characteristic, replaces each bin by its
 weight of evidence and adds the weighted values, so its log-odds is a sum of one step function per
 characteristic. (b) Gradient boosting adds many shallow trees (depth four in our models), each fitted to the
@@ -247,10 +252,12 @@ default rate (about 100 defaults) it fails to learn in 79\% of portfolios (AUC b
 its explanations in that corner describe a nearly constant model. RGA equals the AUC in all 6,480 model--portfolio
 evaluations (largest difference $2\times10^{-16}$), as expected for a binary outcome.
 
-\begin{figure}[t]\centering
-\includegraphics[width=\textwidth]{../figures/fig3_accuracy.png}
-\caption{Accuracy. (a) Test AUC by scenario; dashed lines mark the true model. (b) Test AUC by training-sample
-size. Means over 540 portfolios per point; bars are 95\% confidence intervals. RGA equals AUC throughout.}
+\begin{figure}[!htbp]\centering
+\makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig3_accuracy.png}}
+\caption{Accuracy. Gradient boosting comes closest to the true model, and the neural network needs far more
+data. (a) Test AUC by scenario; dashed ticks mark the true model. (b) Test AUC by training-sample size. Means over 540
+portfolios per point; bars are 95\% confidence intervals (smaller than the marker where not visible). RGA equals AUC
+throughout.}
 \label{fig:acc}
 \end{figure}
 
@@ -273,8 +280,8 @@ lowers the ranking agreement of gradient boosting from 0.94 to 0.86 and of the n
 boosting in all three scenarios), because the global ranking survives an additive approximation even when
 local attributions do not.
 
-\begin{figure}[t]\centering
-\includegraphics[width=\textwidth]{../figures/fig4_recovery.png}
+\begin{figure}[!htbp]\centering
+\makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig4_recovery.png}}
 \caption{Recovery of the true drivers by interventional SHAP. (a) Spearman correlation between estimated and
 true global importance. (b) Median relative error of each borrower's attribution vector. (c) Overlap (Jaccard)
 of each borrower's three largest risk-increasing contributions with the true three. Means over 540 portfolios
@@ -301,8 +308,8 @@ sees 12\% of importance on card balance cannot tell, from the number alone, whet
 ``true to the data'' share or a model error: the answer depends on which key the explanation is meant to
 satisfy, and on the sample size.
 
-\begin{figure}[t]\centering
-\includegraphics[width=\textwidth]{../figures/fig5_proxies.png}
+\begin{figure}[!htbp]\centering
+\makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig5_proxies.png}}
 \caption{Look-alike features. (a) Share of importance that the three proxies deserve under the conditional key
 (``to the data''), under the interventional key (``to the model'', always zero), and that the Gaussian
 conditional explainer assigns when applied to the true model. (b) Share given to the proxies by interventional
@@ -323,10 +330,11 @@ $\rho=0.8$), worse than reporting zero. A likely reason is that Gaussian samplin
 range, which the binned scorecard maps to its extreme, sparsely estimated bins. The combination of a step-function model with an
 off-support sampler is thus the worst case for conditional explanations.
 
-\begin{figure}[t]\centering
-\includegraphics[width=0.66\textwidth]{../figures/fig6_model_vs_explainer.png}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=3.5in]{../figures/fig6_model_vs_explainer.png}
 \caption{Conditional explanations: error of the Gaussian conditional explainer against the exact conditional
-values, applied to the true model (explainer error only) and to each fitted model (explainer plus model error).
+values, applied to the true model (dashed ticks; explainer error only) and to each fitted model (markers; explainer plus
+model error). The dotted line at 1 is the error of reporting zero for every feature.
 Means of per-portfolio median relative errors over 540 portfolios per correlation level; 95\% confidence
 intervals.}
 \label{fig:err}
@@ -352,9 +360,9 @@ is by far the best indicator (0.70). Stability alone is a poor way to choose bet
 explained model in only 25\% of portfolios, since the rigid scorecard is the most stable model), but it is a good
 signal of whether any model's explanations can be trusted.
 
-\begin{figure}[t]\centering
-\includegraphics[width=\textwidth]{../figures/fig7_validator.png}
-\caption{Can a validator tell? (a) Share of the 180 portfolios per cell in which the model with the highest test
+\begin{figure}[!htbp]\centering
+\makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig7_validator.png}}
+\caption{Can a validator tell? (a) Percentage of the 180 portfolios per cell in which the model with the highest test
 AUC is also the best-explained model. (b) Spearman correlation between each truth-free measure and true
 explanation fidelity over 4,860 fitted model--portfolio pairs, across portfolios or within portfolios. The Brier
 score is sign-flipped so that higher means better.}
@@ -369,10 +377,11 @@ but not for the neural network (0.64), because each refit of a network without o
 noise to the comparison. Conditional SHAP ranks drivers slightly worse against the interventional truth (0.88
 for the scorecard), as expected, since it credits proxies.
 
-\begin{figure}[t]\centering
-\includegraphics[width=\textwidth]{../figures/fig8_methods.png}
+\begin{figure}[!htbp]\centering
+\makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig8_methods.png}}
 \caption{Global importance methods compared at 100,000 training borrowers: rank agreement with the true
-interventional importance. Dashed ticks: the same method applied to the true model (RGE was not computed for the
+interventional (``true to the model'') importance, so conditional SHAP is expected to differ where it credits
+proxies. Dashed ticks: the same method applied to the true model (RGE was not computed for the
 true model). Means over 540 portfolios; 95\% confidence intervals.}
 \label{fig:methods}
 \end{figure}
