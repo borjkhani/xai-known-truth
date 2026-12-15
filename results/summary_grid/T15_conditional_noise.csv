@@ -1,0 +1,12 @@
+,,local_rel_error,local_rel_error,local_corr,local_corr
+,,mean,std,mean,std
+estimate,rho,,,,
+A_second_key_estimate,0.0,0.128,0.012,0.994,0.001
+A_second_key_estimate,0.4,0.116,0.01,0.995,0.001
+A_second_key_estimate,0.8,0.133,0.005,0.993,0.001
+B_exact_copula_explainer_budget,0.0,0.163,0.011,0.99,0.001
+B_exact_copula_explainer_budget,0.4,0.159,0.005,0.99,0.001
+B_exact_copula_explainer_budget,0.8,0.164,0.008,0.989,0.001
+C_gaussian_explainer,0.0,0.243,0.012,0.977,0.005
+C_gaussian_explainer,0.4,0.257,0.012,0.974,0.002
+C_gaussian_explainer,0.8,0.295,0.006,0.963,0.002

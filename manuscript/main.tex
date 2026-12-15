@@ -347,9 +347,13 @@ explainer and the truth use the same background sample, so every error reported 
 neural network's permutation estimates (about 240 model evaluations per borrower) add sampling error of their own. For conditional explanations the picture differs (Figure~\ref{fig:err}). Applied to the true
 model, the Gaussian conditional explainer already has a median relative error of 0.22--0.28 against the exact
 conditional values, rising with correlation, although it still ranks the drivers well (Spearman 0.96--0.98)
-and gets 78--83\% of the top three reasons right. This floor combines the Gaussian approximation of lognormal,
-Poisson and beta marginals with the Monte Carlo error of both the explainer and the conditional truth, which we have
-not separated. Fitted models add the rest. For gradient boosting the total error is
+and gets 78--83\% of the top three reasons right. Part of this floor is Monte Carlo noise rather than the Gaussian
+approximation. In a check on 15 interaction-scenario portfolios (20,000 borrowers, 8\% defaults; script
+\texttt{05\_conditional\_noise\_check.py}), two independent estimates of the conditional key differ by a median relative
+error of 0.12--0.13, and an estimator that uses the exact copula with the explainer's sampling budget has an error of
+0.16 against the key. The Gaussian explainer's error in the same portfolios is 0.24--0.30. About 0.16 of the floor is
+therefore sampling noise, and the Gaussian approximation of the copula and of the lognormal, Poisson and beta marginals
+adds 0.08--0.13, more at higher correlation. Fitted models add the rest. For gradient boosting the total error is
 about 0.47, so roughly half of it is explainer error. For the scorecard it exceeds 1 (1.51 at $\rho=0$, 1.13 at
 $\rho=0.8$), worse than reporting zero. A likely reason is that Gaussian sampling produces values outside the observed
 range, which the binned scorecard maps to its extreme, sparsely estimated bins. The combination of a step-function model with an
@@ -458,8 +462,8 @@ bias and drift. The neural network uses one fixed architecture without tuning, a
 favours a constant prediction when defaults are rare; its results at small samples therefore understate what a
 network trained on log loss could achieve. The scorecard keeps all twelve characteristics without the screening that
 practitioners apply, and reason codes are evaluated on all test borrowers, not only on declined applicants. The interventional explanations of the neural network are permutation estimates whose own
-sampling error we did not isolate. The conditional truth is itself a Monte Carlo estimate, and part of the conditional explainer's error floor may
-be Monte Carlo noise. Finally, we did not assess how well explanations recover the shape of each
+sampling error we did not isolate. The conditional truth is itself a Monte Carlo estimate: two independent estimates differ by a median relative
+error of about 0.13, which bounds how precisely any conditional explanation can be graded. Finally, we did not assess how well explanations recover the shape of each
 effect, which we leave to future work.
 
 \section{Conclusion}
