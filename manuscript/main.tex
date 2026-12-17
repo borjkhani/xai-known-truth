@@ -34,8 +34,10 @@ they have no effect, mainly at small samples, whereas under the conditional defi
 the most accurate model has the most faithful borrower-level attributions in 69\% of cases, against 44\% for always
 choosing gradient boosting. Across portfolios, however, accuracy and explanation stability add little to what a
 validator already knows: once the model class and the number of defaults are known, neither indicates whether
-explanations can be trusted. The number of defaults the model was trained on is the best guide. Validators should therefore
-report it, together with the Shapley definition used.
+explanations can be trusted. The number of defaults the model was trained on is the best guide. On real credit-card data,
+the reasons given to declined clients still changed between independent samples of 12,000 clients, although the AUC
+improved by less than 0.01 after about 1,300 defaults. Validators should therefore report the number of defaults, together with the Shapley
+definition used.
 \end{abstract}
 
 \noindent\textbf{Keywords:} credit risk; explainable AI; Shapley values; model validation; SAFE AI; simulation
@@ -69,7 +71,8 @@ interactions, sample size or a low default rate (RQ2)? When they fail, is the er
 the explanation method (RQ3)? Can a validator who does not know the truth tell which model is best
 explained, using accuracy measures and the explainability measures of the SAFE AI framework
 \citep{giudici2025rga,babaei2025,giudici2026safe} (RQ4)? And do the reasons given to an individual declined
-applicant---the top risk-increasing characteristics---match the true reasons (RQ5)?
+applicant---the top risk-increasing characteristics---match the true reasons (RQ5)? Finally, we show on a public
+credit-card portfolio how a validator can apply the lessons when the truth is unknown.
 
 
 \section{Related work}
@@ -482,6 +485,42 @@ Means over 540 portfolios; 95\% confidence intervals.}
 \label{fig:methods}
 \end{figure}
 
+\section{Illustration on real data}\label{sec:real}
+On real portfolios the truth is unknown, so explanations cannot be graded. What a validator can measure is how much
+the explanations would change if the bank had drawn a different sample of the same size. We illustrate this on the
+public credit-card default data of \citet{yeh2009} (30,000 clients of a Taiwanese bank, 22\% of whom defaulted in the
+following month; UCI Machine Learning Repository). We use the 19 credit-behaviour characteristics (credit limit, six
+months of repayment status, bill amounts and payment amounts) and leave out sex, marital status, age and education,
+which a lender could not give as reasons for a decline. A stratified set of 6,000 clients is held out for testing.
+From the other 24,000 we draw, for each of four training sizes (500, 2,000, 6,000 and 12,000 clients, that is about
+110, 440, 1,330 and 2,650 defaults), ten pairs of non-overlapping samples. The scorecard, the GAM and gradient
+boosting are fitted on each sample, configured as in the simulation, and explained by interventional SHAP on the
+same 1,000 test clients; declined clients are the 20\% of these with the highest mean predicted risk of the two fits
+of a pair. The results are in Figure~\ref{fig:real} and in \texttt{results/real\_taiwan}.
+
+The pattern of the simulation reappears (Figure~\ref{fig:real}). The test AUC rises from 0.73--0.74 with about 110
+defaults to 0.77--0.78 with 2,650, but much of that gain is made by 1,330 defaults. The reasons keep changing for
+longer. Two independent samples of 500 clients give the same main reason to only 56--62\% of declined clients; with
+12,000 clients, to 77\% (GAM), 73\% (gradient boosting) and 94\% (scorecard). The full list of three reasons agrees
+less: its Jaccard overlap between the two samples rises only from 0.31--0.35 to 0.43--0.59. The rigid scorecard gives
+the most stable reasons, as in the simulation, where stable did not mean right. Model choice matters as much as the
+sample: the GAM and gradient boosting, fitted on the same sample and nearly equally accurate, give the same main
+reason to only 53--73\% of declined clients, and their agreement does not rise with more data (53\% at 12,000 clients).
+A validator who sees an AUC of 0.77 on such a portfolio therefore cannot conclude that its reasons for decline are
+settled; reporting the number of defaults together with the agreement of reasons across resamples and across
+candidate models shows directly how far they can be trusted.
+
+\begin{figure}[!htbp]\centering
+\makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig9_real_data.png}}
+\caption{Real data (Taiwan credit-card defaults; \citealp{yeh2009}). Ten pairs of non-overlapping training samples at
+each size; x axis: mean number of defaults in a training sample (logarithmic). (a) Test AUC on 6,000 held-out
+clients (20 fits per point). (b) Share of declined clients (top 20\% of 1,000 explained clients by predicted risk)
+whose main reason for decline is the same in the two fits of a pair; dashed: the GAM and gradient boosting fitted
+on the same sample. (c) Jaccard overlap of the two fits' top three reasons for declined clients. Means over 10 pairs;
+95\% confidence intervals.}
+\label{fig:real}
+\end{figure}
+
 \section{Discussion}
 \subsection{Implications for model validation}
 Five practical lessons follow. First, a Shapley-based explanation is only as good as the model and the sample: with
@@ -514,7 +553,7 @@ bias and drift. The neural network was tuned over a small grid only, and its int
 permutation estimates whose own sampling error we did not isolate. We define declined applicants as the riskiest
 20\% of each portfolio, a single cut-off, and evaluate reasons against the average-borrower baseline of interventional
 SHAP; adverse-action practice sometimes uses other reference points. The conditional truth is itself a Monte Carlo estimate: two independent estimates differ by a median relative
-error of about 0.13, which bounds how precisely any conditional explanation can be graded. The number of defaults takes only five distinct values in our design (100 to 8,000), so its role as a guide rests
+error of about 0.13, which bounds how precisely any conditional explanation can be graded. The real-data illustration uses a single public portfolio. The number of defaults takes only five distinct values in our design (100 to 8,000), so its role as a guide rests
 on a coarse grid. Finally, we did not assess how well explanations recover the shape of each
 effect, which we leave to future work.
 
@@ -531,7 +570,8 @@ explainable credit scoring should therefore report the number of defaults, the S
 sample-size sensitivity of reason codes.
 
 \section*{Data and code availability}
-All data are simulated. The code, the configuration files and the summary tables that reproduce every result
+The simulated data are generated by the code; the credit-card data of \citet{yeh2009} are publicly available from
+the UCI Machine Learning Repository. The code, the configuration files and the summary tables that reproduce every result
 will be made publicly available on GitHub (\url{https://github.com/borjkhani/xai-known-truth}), with an archived
 release and DOI on Zenodo, upon publication; during review they are available to the editor and referees on request.
 
