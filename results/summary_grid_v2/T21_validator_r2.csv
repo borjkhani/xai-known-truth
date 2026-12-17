@@ -1,0 +1,6 @@
+model,r2
+truth-free measures only,0.439
+model x log10 defaults,0.709
+model x log10 defaults + truth-free,0.739
+"full design (+ scenario, rho)",0.763
+full design + AUC + stability,0.782

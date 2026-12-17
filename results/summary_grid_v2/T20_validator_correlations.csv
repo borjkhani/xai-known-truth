@@ -1,0 +1,6 @@
+conditioning,spearman_auc,spearman_brierf,spearman_stability
+across portfolios,-0.093,-0.363,0.607
+within portfolio,0.808,0.497,0.124
+"model, size, default rate fixed",-0.4,-0.358,-0.039
+"model, size, default rate, scenario fixed",-0.046,-0.049,0.06
+whole design fixed,0.186,0.049,-0.004

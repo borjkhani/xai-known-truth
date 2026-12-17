@@ -1,0 +1,7 @@
+contrast,metric,n,mean,ci_low,ci_high,share_positive
+GAM - GBM,rc_declined_first,1620,0.0246,0.022,0.0271,0.641
+GAM - Scorecard,rc_declined_first,1620,0.1068,0.1037,0.1099,0.984
+GBM - Scorecard,rc_declined_first,1620,0.0822,0.0792,0.0853,0.927
+GAM - GBM,auc,1620,0.0013,0.0009,0.0016,0.605
+GAM - GBM,local_rel_error,1620,0.0273,0.0229,0.0316,0.546
+GBM - Scorecard,local_rel_error,1620,-0.1423,-0.1508,-0.1339,0.083
