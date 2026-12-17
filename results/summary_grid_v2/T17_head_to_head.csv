@@ -1,0 +1,16 @@
+model_a,model_b,auc_agrees,stability_agrees,a_better_explained
+GAM,GBM,0.67,0.451,0.454
+GAM,LogitRaw,0.899,0.424,0.628
+GAM,NeuralNet,0.941,0.897,0.956
+GAM,Scorecard,0.891,0.525,0.891
+GAM,ScorecardIV,0.864,0.41,0.859
+GBM,LogitRaw,0.923,0.357,0.656
+GBM,NeuralNet,0.889,0.647,0.904
+GBM,Scorecard,0.881,0.239,0.917
+GBM,ScorecardIV,0.854,0.23,0.88
+LogitRaw,NeuralNet,0.928,0.599,0.611
+LogitRaw,Scorecard,0.85,0.541,0.492
+LogitRaw,ScorecardIV,0.837,0.585,0.463
+NeuralNet,Scorecard,0.643,0.68,0.3
+NeuralNet,ScorecardIV,0.715,0.662,0.314
+Scorecard,ScorecardIV,0.809,0.466,0.28

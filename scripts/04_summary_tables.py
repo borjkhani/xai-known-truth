@@ -7,7 +7,7 @@ answer key) into the small tables the paper quotes, so anyone can check a number
 
 Scientific description
 ----------------------
-Input : results/raw/grid_results.csv (1,620 portfolios x 38 rows)
+Input : results/raw/grid_v2_results.csv (revision run, 6 models; default) or grid_results.csv (first run)
 Output: results/summary_grid/T*.csv
   T1/T2   accuracy by scenario / training size (mean and t 95% CI half-width)
   T3-T5   recovery by training size / scenario / default rate (interventional SHAP)
@@ -33,8 +33,8 @@ from scipy import stats
 from scipy.stats import spearmanr
 
 ROOT = Path(__file__).resolve().parents[1]
-src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "results" / "raw" / "grid_results.csv"
-out = ROOT / "results" / "summary_grid"
+src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "results" / "raw" / "grid_v2_results.csv"
+out = ROOT / "results" / ("summary_grid_v2" if "v2" in src.name else "summary_grid")
 out.mkdir(parents=True, exist_ok=True)
 
 df = pd.read_csv(src)
@@ -127,7 +127,7 @@ def strat(d):
     return pd.DataFrame(res).round(3)
 
 
-pd.concat([strat(S).assign(models="all"), strat(S[S.model != "NeuralNet"]).assign(models="scorecard+GBM")]).to_csv(
+pd.concat([strat(S).assign(models="all"), strat(S[S.model != "NeuralNet"]).assign(models="all but NN")]).to_csv(
     out / "T13_stratified_correlations.csv", index=False)
 
 # T14 variance explained (OLS with dummies, numpy only)
@@ -148,4 +148,24 @@ y = S.err.values
 pd.DataFrame([dict(design_only=r2(Xd, y), design_plus_auc_stability=r2(np.column_stack([Xd, S.auc, S.stability]), y),
                    truthfree_only=r2(S[["auc", "stability", "brier"]].values, y))]).round(3).to_csv(
     out / "T14_variance_explained.csv", index=False)
+
+# T16 reasons for decline, declined applicants only (revision run)
+if "rc_declined_top3" in S.columns:
+    rc = ["reason_codes", "rc_declined_top3", "rc_declined_top4", "rc_declined_first"]
+    tab(S, ["model"], rc).to_csv(out / "T16_declined_reasons_by_model.csv")
+    tab(S, ["n_train", "model"], rc).to_csv(out / "T16b_declined_reasons_by_n.csv")
+    tab(S, ["default_rate", "model"], rc).to_csv(out / "T16c_declined_reasons_by_default_rate.csv")
+# T17 head-to-head: share of portfolios where the higher-AUC (more stable) of two models is better explained
+pairs = []
+ms = sorted(S.model.unique())
+for i, m1 in enumerate(ms):
+    for m2 in ms[i + 1:]:
+        P2 = S[S.model.isin([m1, m2])].pivot_table(index=CELLS, columns="model", values=["auc", "err", "stability"])
+        d_auc = P2["auc"][m1] - P2["auc"][m2]; d_err = P2["err"][m1] - P2["err"][m2]; d_st = P2["stability"][m1] - P2["stability"][m2]
+        pairs.append(dict(model_a=m1, model_b=m2, auc_agrees=float((np.sign(d_auc) == -np.sign(d_err)).mean()),
+                          stability_agrees=float((np.sign(d_st) == -np.sign(d_err)).mean()),
+                          a_better_explained=float((d_err < 0).mean())))
+pd.DataFrame(pairs).round(3).to_csv(out / "T17_head_to_head.csv", index=False)
+tab(S, ["model"], ["auc", "brier", "err", "spearman", "reason_codes", "stability", "sign_agreement", "recall_at_k"]).to_csv(
+    out / "T18_overall_by_model.csv")
 print("wrote", sorted(p.name for p in out.glob("T*.csv")))

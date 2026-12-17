@@ -1,0 +1,4 @@
+measure,across,within_portfolio,design_fixed
+auc,-0.093,0.808,0.186
+brier,-0.363,0.497,0.049
+stability,0.607,0.124,-0.004
