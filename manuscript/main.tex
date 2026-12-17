@@ -24,16 +24,17 @@ weight-of-evidence scorecard with and without information-value screening, a log
 characteristics, a generalised additive model (GAM), gradient boosting and a neural network---are fitted and
 explained with interventional and conditional SHAP, permutation importance, Shapley--Lorenz values and Rank
 Graduation Explainability. With 100,000 borrowers all models recover the true ranking of drivers (Spearman
-0.94--0.97), and the direction of at least 98\% of drivers. With 5,000 borrowers the ranking agreement falls to
-0.73--0.85 and the error of each borrower's attributions doubles. Among declined applicants, the GAM and gradient
+0.94--0.97) and the direction of almost every driver. With 5,000 borrowers the ranking agreement falls to
+0.73--0.85 and the error of each borrower's attributions is 1.3--3.3 times larger. Among declined applicants, the GAM and gradient
 boosting name the true main reason for decline in 89\% and 87\% of cases, the scorecards in 78\%. The
 best-explained model is the one whose shape matches the truth: logistic regression when the truth is linear,
 gradient boosting or the GAM when it is not. Look-alike features receive 1--14\% of the importance although
 they have no effect, mainly at small samples, whereas under the conditional definition they legitimately earn
 12\%; whether proxy credit is an error depends on which question the explanation answers. Within a portfolio,
-the most accurate model is the best-explained one in 69\% of cases, against 44\% for always choosing gradient
-boosting; but across portfolios neither accuracy nor explanation stability indicates whether explanations can
-be trusted. The number of defaults the model was trained on is the best guide. Validators should therefore
+the most accurate model has the most faithful borrower-level attributions in 69\% of cases, against 44\% for always
+choosing gradient boosting. Across portfolios, however, accuracy and explanation stability add little to what a
+validator already knows: once the model class and the number of defaults are known, neither indicates whether
+explanations can be trusted. The number of defaults the model was trained on is the best guide. Validators should therefore
 report it, together with the Shapley definition used.
 \end{abstract}
 
@@ -188,7 +189,7 @@ and of efficiency (conditional key). Figure~\ref{fig:shapley} illustrates both k
 \makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig_shapley_schematic.png}}
 \caption{What a Shapley explanation is. (a) Exact interventional Shapley values of the true model for one
 simulated borrower (interaction scenario, $\rho=0.8$, true probability of default 33\%). Each bar moves the score
-from the average borrower's log-odds to this borrower's (lavender raises risk, green lowers it); the six largest contributions are shown and the other
+from the average borrower's log-odds to this borrower's (dark grey raises risk, light grey lowers it); the six largest contributions are shown and the other
 six are summed. (b) The two answer keys differ in how they fill in a feature that is left out. For a borrower with
 a given income, the interventional key draws the savings ratio from its whole distribution (crosses), ignoring
 that savings move with income; the conditional key draws it from its distribution given that income (diamonds).
@@ -269,12 +270,13 @@ explanations are closest to the truth.
 \section{Results}
 All numbers are means over portfolios with 95\% confidence intervals; where an interval is narrower than the
 last digit shown it is omitted. The summary tables behind every number are in the repository
-(\texttt{results/summary\_grid\_v2}). As a consistency check, the scorecard and gradient-boosting results are
+(\texttt{results/summary\_grid\_v2}; the conditional-key noise check is Table T15 in
+\texttt{results/summary\_grid}). As a consistency check, the scorecard and gradient-boosting results are
 identical, to every digit, in two independent runs of the full design.
 
 \subsection{Accuracy}
-Four models are almost equally accurate on average (Figure~\ref{fig:acc}): the GAM (pooled test AUC
-$0.798\pm0.002$), gradient boosting ($0.797\pm0.002$), logistic regression ($0.795\pm0.002$) and, a little behind,
+Three models are almost equally accurate on average (Figure~\ref{fig:acc}): the GAM (pooled test AUC
+$0.798\pm0.002$), gradient boosting ($0.797\pm0.002$) and logistic regression ($0.795\pm0.002$); a little behind come
 the screened and unscreened scorecards ($0.787$ and $0.786$) and the neural network ($0.783\pm0.002$); the true model
 reaches $0.812$. Which model is most accurate depends on the truth. When the true log-odds is linear, logistic
 regression comes closest to the true model (0.752 against 0.757); with nonlinear effects and interactions,
@@ -296,18 +298,18 @@ the marker where not visible). RGA equals AUC throughout.}
 \subsection{Recovery of the true drivers}
 With 100,000 borrowers every model recovers the true ranking of drivers (Figure~\ref{fig:rec}a): the Spearman
 correlation with the true importance is 0.967 for gradient boosting, 0.965 for the scorecard, 0.964 for the GAM,
-0.956 for logistic regression and the screened scorecard, and 0.944 for the neural network. With 5,000 borrowers
+0.956 for logistic regression, 0.957 for the screened scorecard, and 0.944 for the neural network. With 5,000 borrowers
 it falls to 0.73--0.85, with logistic regression best (0.851) and the neural network worst (0.727). The direction
 of the drivers' effects is almost always right (98.3--99.7\% of drivers), except for the screened scorecard
-(92.0\%), whose screening drops weak true drivers---employment tenure in 38\% and recent inquiries in 16\% of
-portfolios---while keeping the pure-noise feature in 17\% and look-alikes in 31--65\%. On average the estimated top
+(92.0\%), whose screening drops weak true drivers---employment tenure in 38\%, recent inquiries in 16\%,
+loan-to-value in 5\% and credit age in 4\% of portfolios---while keeping the pure-noise feature in 17\% and look-alikes in 31--65\%. On average the estimated top
 five contains 4.3--4.5 of the five truly most important drivers for every model.
 
 Borrower-level attributions are harder (Figure~\ref{fig:rec}b). The median relative error falls from 0.58--1.00
 at 5,000 borrowers to 0.24--0.49 at 100,000. Gradient boosting has the smallest error at small samples (0.58),
 and gradient boosting and the GAM share the smallest at 100,000 (0.24 and 0.25). Logistic regression shows a
-different pattern: its error is the lowest of all models when the truth is linear (0.23), but stays near 0.7
-when it is not, and does not fall below 0.49 however large the sample, because a linear model cannot reproduce
+different pattern: its error is the lowest of all models when the truth is linear (0.22, and 0.13 at 100,000
+borrowers), but when the truth is nonlinear it stays at 0.67--0.69 even with 100,000 borrowers, because a linear model cannot reproduce
 curved effects and interactions borrower by borrower. A low default rate hurts as much as a small sample: moving
 from 8\% to 2\% defaults raises the error of gradient boosting from 0.33 to 0.49 and of the neural network from 0.45
 to 0.81. The model whose attributions are closest to the truth is therefore the one whose structure matches the
@@ -327,10 +329,13 @@ scenarios, correlations and default rates); 95\% confidence intervals.}
 \end{figure}
 
 \subsection{Reasons for decline}
-Reasons for decline are given to declined applicants, so we evaluate them there. Among the 20\% of borrowers with
+Reasons for decline are given to declined applicants, so we evaluate them there. As a naive benchmark, a lender who
+gives every declined applicant the same reason---the one most often truly the main reason among declined applicants in
+an independent sample of the same portfolio---would be right in 38\% of cases (54 additional portfolios, with declined applicants defined by their true risk; Table T19).
+Among the 20\% of borrowers with
 the highest predicted risk, the GAM names the true main reason in 88.9\% of cases and gradient boosting in 86.5\%,
 against 79.6\% for the neural network, 78.4\% and 78.2\% for the screened and unscreened scorecards and 76.7\% for
-logistic regression (Figure~\ref{fig:rec}c). The gap is largest in small portfolios: with 5,000 borrowers the
+logistic regression (Figure~\ref{fig:rec}c). The gap persists at every sample size: with 5,000 borrowers the
 GAM names the true main reason in 83.3\% of cases and the scorecard in 72.2\%; with 100,000 borrowers, in 93.3\% and
 82.4\%. The full top-three list overlaps with the true list by a Jaccard index of 0.73--0.80 among declined
 applicants (top four: 0.71--0.77), higher than among all borrowers (0.49--0.63 at 5,000 borrowers), because the
@@ -373,8 +378,8 @@ For interventional SHAP the explainer is exact for the four additive models and 
 error; only the neural network's permutation estimates (about 240 model evaluations per borrower) add sampling
 error of their own. For conditional explanations the picture differs (Figure~\ref{fig:err}). Applied to the true
 model, the Gaussian conditional explainer already has a median relative error of 0.22--0.28 against the conditional
-key, rising with correlation, although it still ranks the drivers well (Spearman 0.96--0.98) and gets 78--83\% of
-the top three reasons right. Part of this floor is Monte Carlo noise rather than the Gaussian approximation. In a
+key, rising with correlation, although it still ranks the drivers well (Spearman 0.95--0.98) and its top three
+reasons overlap with the true three by a Jaccard index of 0.78--0.83. Part of this floor is Monte Carlo noise rather than the Gaussian approximation. In a
 check on 15 interaction-scenario portfolios (20,000 borrowers, 8\% defaults; script
 \texttt{05\_conditional\_noise\_check.py}), two independent estimates of the conditional key differ by a median
 relative error of 0.12--0.13, and an estimator that uses the exact copula with the explainer's sampling budget has
@@ -383,8 +388,9 @@ of the floor is therefore sampling noise, and the Gaussian approximation of the 
 Poisson and beta marginals adds 0.08--0.13, more at higher correlation. Fitted models add the rest: the total error
 is 0.46--0.48 for gradient boosting, 0.55--0.58 for the GAM and logistic regression and 0.62--0.65 for the neural
 network. For both scorecards it exceeds 1 (1.45--1.51 at $\rho=0$, 1.13 at $\rho=0.8$), worse than reporting zero.
-A likely reason is that Gaussian sampling produces values outside the observed range, which a binned scorecard maps
-to its extreme, sparsely estimated bins; the smooth GAM, also additive, does not show this problem. The combination
+A plausible reason, which we did not test directly, is that Gaussian sampling produces values outside the observed
+range, which a binned scorecard maps to its extreme, sparsely estimated bins; the smooth GAM, also additive, does not
+show this problem. The combination
 of a step-function model with an off-support sampler is thus the worst case for conditional explanations.
 
 \begin{figure}[!htbp]\centering
@@ -413,13 +419,18 @@ explanation fidelity closely (Spearman 0.81 after centring each measure on its p
 score (0.50) and stability (0.12). Across portfolios, which is the comparison a supervisor makes between banks or a
 validator makes between data sets, the picture reverses (Figure~\ref{fig:val}b): the AUC is unrelated to explanation
 fidelity ($-0.09$), the Brier score points the wrong way ($-0.36$, largely because rare defaults lower the Brier score
-while making explanations worse), and stability is positively related (0.61). These raw correlations are, however,
-driven by the design. The number of defaults in the training sample and the model class explain 76.2\% of the
-variance of the explanation error in a linear model ($R^2$; factors: model, $\log_{10}$ defaults and their
-interaction, scenario and $\rho$); adding the AUC and stability raises this only to 78.2\%. Once the design cell and
-the model are held fixed, the correlations fall to 0.19 for the AUC, 0.05 for the Brier score and 0.00 for
+while making explanations worse), and stability is positively related (0.61). Taken alone, the three truth-free
+measures explain 43.9\% of the variance of the explanation error in a linear model. But they mostly echo what a
+validator already knows without them: the model class and the number of defaults in the training sample (with
+their interaction) explain 70.9\%, and adding the three measures raises this only to 73.9\%. With the model, the
+sample size and the default rate held fixed, the AUC is even negatively related to fidelity ($-0.40$; Brier score
+$-0.36$, stability $-0.04$). This is because, in our design, the data sets on which models score higher are those
+with nonlinear effects and interactions, whose explanations are harder to get right; once the scenario is also
+held fixed, the correlation is $-0.05$ for the AUC and 0.06 for stability. With the whole design held fixed
+(scenario and $\rho$ as well), the number of defaults and the model explain 76.2\% of the variance, the AUC and
+stability add 2 points (78.2\%), and the correlations are 0.19 for the AUC, 0.05 for the Brier score and 0.00 for
 stability. Stability is a poor guide in particular: the most stable models are the linear and additive ones
-(logistic regression 0.81, screened scorecard 0.80, GAM 0.78, scorecard 0.77, against 0.67 for gradient boosting and
+(logistic regression 0.81, screened scorecard 0.79, GAM 0.78, scorecard 0.77, against 0.67 for gradient boosting and
 0.61 for the neural network), whose explanations are stable but not necessarily right. The strongest single guide
 to explanation quality is the number of defaults the model was trained on (Figure~\ref{fig:val}a): with 100
 defaults the median relative error is 0.68 for gradient boosting, 0.74 for logistic regression, 0.79 for the GAM and
@@ -432,9 +443,8 @@ logistic regression (0.43), which keeps the error of its misspecification.
 defaults in the training sample (training size $\times$ default rate); 180 or 360 portfolios per point, 95\% confidence
 intervals, logarithmic axis; the dotted line marks the error of reporting zero for every feature. (b) Spearman correlation
 between each truth-free measure and explanation fidelity (minus the error) over 9,720 fitted model--portfolio pairs:
-across all portfolios, within portfolios (each measure centred on its portfolio mean), and with the design held fixed
-(each measure centred on the mean of its scenario $\times$ $\rho$ $\times$ size $\times$ default-rate $\times$ model
-cell). The Brier score is sign-flipped so that higher means better.}
+across all portfolios, within portfolios (each measure centred on its portfolio mean), and with what a validator knows
+held fixed (each measure centred on the mean of its model $\times$ training size $\times$ default-rate cell). The Brier score is sign-flipped so that higher means better.}
 \label{fig:val}
 \end{figure}
 
@@ -442,7 +452,7 @@ cell). The Brier score is sign-flipped so that higher means better.}
 Global importance methods agree with the truth to a similar degree once the sample is large
 (Figure~\ref{fig:methods}). At 100,000 borrowers interventional SHAP reaches rank correlations of 0.94--0.97,
 Shapley--Lorenz values 0.92--0.95 and permutation importance 0.89--0.94; applied to the true model, permutation
-importance and Shapley--Lorenz values reach 0.98. RGE computed by refitting is as good for the additive models
+importance and Shapley--Lorenz values reach 0.98 (computed from the raw results). RGE computed by refitting is as good for the additive models
 (0.93--0.96) and gradient boosting (0.93) but weaker for the neural network (0.86), because each refit of a network
 without one feature adds its own training noise to the comparison. Conditional SHAP ranks drivers worse against the
 interventional truth for the two scorecards (0.87--0.88) than for the other models (0.93--0.94), as expected from
@@ -469,11 +479,13 @@ a linear model is best explained only when the truth is linear. Third, the choic
 conditional Shapley values is not a technicality: the same 12\% share on a look-alike feature is correct under one
 definition and an error under the other, so model documentation should state which question its explanations
 answer. Fourth, the practitioner's Gaussian conditional explainer has a sizeable error floor on non-Gaussian credit
-data and fails on binned scorecards; it should not be used to produce adverse-action reasons for a WoE scorecard.
+data and performed worst of all on binned scorecards in our design; validators should check it carefully before
+using it to produce adverse-action reasons for a WoE scorecard.
 Fifth, when choosing among candidate models for one portfolio, the most accurate model is usually the best explained
-(69\% of portfolios, against 44\% for a fixed choice of gradient boosting). But across data sets, neither accuracy
-nor explanation stability tells a validator whether explanations can be trusted, and the most stable models are
-often rigid ones whose explanations are stable but wrong. The explainability pillar of frameworks such as SAFE AI
+when fidelity is judged by borrower-level attributions (69\% of portfolios, against 44\% for a fixed choice of
+gradient boosting), though less clearly by other fidelity measures. But across data sets, once the model class and
+the number of defaults are known, neither accuracy nor explanation stability tells a validator whether explanations
+can be trusted, and the most stable models are often rigid ones whose explanations are stable but wrong. The explainability pillar of frameworks such as SAFE AI
 \citep{babaei2025,giudici2026safe} could usefully report the number of defaults and the sample-size sensitivity of
 reason codes. Finally, for a binary default outcome RGA coincides with the AUC, so its added value lies in RGE and in
 continuous targets such as loss given default. Information-value screening, finally, is a double-edged tool: it
@@ -496,15 +508,15 @@ reasons for decline are much less reliable when samples are small or defaults ra
 for the model whose structure matches the truth, and a transparent GAM matched gradient boosting in accuracy while
 giving declined applicants the true main reason most often. Credit placed on look-alike features is an error or a
 correct answer depending on whether explanations are meant to be true to the model or to the data. Accuracy helps to
-choose the best-explained model within a portfolio, but neither accuracy nor explanation stability tells a validator
-whether explanations can be trusted across data sets; the number of defaults is the best guide. Model validation of
+choose the best-explained model within a portfolio, but across data sets neither accuracy nor explanation stability adds
+much to what the model class and the number of defaults already say; the number of defaults is the best guide. Model validation of
 explainable credit scoring should therefore report the number of defaults, the Shapley definition used and the
 sample-size sensitivity of reason codes.
 
 \section*{Data and code availability}
 All data are simulated. The code, the configuration files and the summary tables that reproduce every result
 will be made publicly available on GitHub (\url{https://github.com/borjkhani/xai-known-truth}), with an archived
-release and DOI on Zenodo, upon publication.
+release and DOI on Zenodo, upon publication; during review they are available to the editor and referees on request.
 
 \section*{Use of AI tools}
 AI tools were used in preparing the manuscript.
