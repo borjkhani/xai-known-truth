@@ -5,7 +5,7 @@
 \usepackage[authoryear,round]{natbib}
 \usepackage{setspace}\onehalfspacing
 
-\title{Right score, wrong reasons? A known-truth test of whether Shapley explanations of credit-risk models recover the drivers of default}
+\title{Which post hoc explanation can a credit-risk validator trust? A known-truth comparison of Shapley-based explainers}
 \author{Mehdi Borjkhani, PhD\thanks{Corresponding author. International Centre for Translational Eye Research (ICTER),
 Institute of Physical Chemistry, Polish Academy of Sciences, Warsaw, Poland. Email: borjkhani@gmail.com.
 ORCID: 0000-0003-0469-0902.}
@@ -58,7 +58,9 @@ one contribution per characteristic, and its use in credit risk management is we
 whether these attributions are right. A model can rank borrowers well and still attribute its decisions to
 the wrong characteristics, for example to a variable that merely travels with a true driver.
 
-This paper tests the explanations against a known truth. We simulate loan portfolios from a default process
+Many post hoc explanation methods compete for this role, and the literature compares them mostly without a ground
+truth, by inspecting examples or by checking how stable they are \citep{nauta2023,ballegeer2025}. This paper
+compares them against a known truth. We simulate loan portfolios from a default process
 that we specify ourselves, with correlated predictors, nonlinear effects and interactions, and compute the
 Shapley attributions of the true process. We then fit six models that banks use or that are proposed as
 transparent alternatives---a weight-of-evidence logistic scorecard with and without information-value screening, a
@@ -67,7 +69,11 @@ network---explain them with the methods used in practice, and grade the explanat
 definitions of a feature's contribution when predictors are dependent \citep{chen2020}, we grade against
 both: an interventional key that is ``true to the model'' and a conditional key that is ``true to the data''.
 
-We address five questions. Do explanations recover the true drivers, their ranking and direction, and each
+We compare five post hoc explainers---interventional and conditional SHAP, permutation importance,
+Shapley--Lorenz values and Rank Graduation Explainability---on three criteria: fidelity to the true explanation,
+measured both by rank agreement and by the Gini correlation, which also uses the values of the importances
+\citep{schechtman1987}; concentration, the Lorenz Zonoid of the importance shares; and robustness to resampling of
+the training data \citep{calzarossa2025}. Within this comparison we address five questions. Do explanations recover the true drivers, their ranking and direction, and each
 borrower's attributions (RQ1)? Which features of the data break them: correlation, nonlinearity,
 interactions, sample size or a low default rate (RQ2)? When they fail, is the error in the fitted model or in
 the explanation method (RQ3)? Can a validator who does not know the truth tell which model is best
@@ -78,7 +84,23 @@ credit-card portfolio how a validator can apply the lessons when the truth is un
 
 
 \section{Related work}
-Shapley values attribute a prediction to its inputs through the value function $v(S)$ of a coalitional game
+\paragraph{Evaluating explanations.} Many post hoc explanation methods are available, but how to compare them is
+unsettled. A systematic review of more than 300 papers that introduce explanation methods finds that one in three
+evaluates them only with anecdotal evidence, and proposes twelve properties of a good explanation, among them
+correctness, compactness and continuity \citep{nauta2023}. Where a ground truth can be built, it gives the most
+direct test: the CLEVR-XAI benchmark renders synthetic images whose relevant objects are known, measures the share of
+relevance placed on them, and finds large differences among ten explanation methods for neural networks
+\citep{arras2022}. Without a ground truth, explanations can still be compared on how concentrated they are and on how
+much they change when the training data change. \citet{calzarossa2025} measure concentration by the Lorenz Zonoid of
+the importance shares and robustness by bootstrap resampling, counting a feature as significant when the 5th
+percentile of its importance exceeds the share of a uniform allocation. In credit scoring, \citet{ballegeer2025} show
+that SHAP and LIME explanations of cost-sensitive classifiers are less stable across resamples than those of
+conventional models, and increasingly so as defaults become rarer. Stability and concentration, however, say
+nothing about whether an explanation is right: a stable explanation can be stably wrong. Our design adds the missing
+benchmark for credit risk, so that the explainers can be compared on fidelity to a known truth, on concentration and
+on robustness at once.
+
+\paragraph{Shapley values.} Shapley values attribute a prediction to its inputs through the value function $v(S)$ of a coalitional game
 \citep{strumbelj2014,lundberg2017}, and exact algorithms exist for tree ensembles \citep{lundberg2020}. When predictors are dependent, the choice of $v(S)$ matters. The interventional
 choice breaks the dependence and evaluates the model off the data manifold; the conditional choice respects
 the dependence and can assign credit to features that the model does not use \citep{chen2020}.
@@ -264,6 +286,25 @@ overlap between the three largest risk-increasing contributions of the estimate 
 reasons are given in practice only to declined applicants, we also compute, among the 20\% of explained borrowers
 with the highest predicted probability of default, the top-three and top-four overlaps and the share whose largest
 risk-increasing contribution is the true largest one (``first reason correct'').
+
+\subsection{Gini correlation, concentration and robustness}
+Rank correlations ignore the size of the importances, so an explainer that ranks a weak driver just above a null
+feature is penalised as much as one that swaps the two strongest drivers. We therefore also report the Gini
+correlation \citep{schechtman1987}, $G(X,Y)=\mathrm{Cov}(X,F_Y(Y))/\mathrm{Cov}(X,F_X(X))$, computed with
+empirical distribution functions from average ranks. It uses the values of $X$ and the ranks of $Y$, lies in
+$[-1,1]$ for any marginal distributions \citep{schechtman1999}, and is not symmetric; we report the mean of
+$G(\hat I,I^*)$ and $G(I^*,\hat I)$, and both directions in the tables.
+
+Following \citet{calzarossa2025}, the concentration of an explanation is the Lorenz Zonoid (here the Gini
+coefficient) of its importance shares, $C(I)=2\,\mathrm{Cov}(I,\mathrm{rank}(I))/(K\bar I)$ for $K=12$
+features: 0 when all features are equally important and $(K-1)/K$ when one feature carries everything. A more
+concentrated explanation is more parsimonious, but in our design the true explanation has a known concentration,
+so we can ask whether an explainer is more or less concentrated than the truth. Robustness is measured on 90
+portfolios of the design (all scenarios, correlations and default rates, five replications, 20,000 borrowers): the
+training portfolio is resampled with replacement 20 times, each model is refitted and every explainer computed
+again on the same test borrowers. We report the mean rank correlation between resampled and original importance,
+the spread of the concentration, and the features counted as significant---those whose 5th-percentile importance
+share across resamples exceeds $1/K$ \citep{calzarossa2025}---compared with the true drivers.
 
 \subsection{Truth-free accuracy and explainability measures}
 Accuracy is measured by the AUC, RGA and the Brier score on the test portfolio; for a binary outcome RGA and

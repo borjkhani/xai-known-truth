@@ -118,3 +118,46 @@ def declined_reason_codes(pd_hat, phi_hat, phi_true, share: float = 0.2) -> dict
     first = [np.argmax(x) == np.argmax(t) for x, t in zip(a, b) if t.max() > 0]
     return dict(rc_declined_top3=reason_code_agreement(a, b, 3), rc_declined_top4=reason_code_agreement(a, b, 4),
                 rc_declined_first=float(np.mean(first)) if first else float("nan"))
+
+
+# ---------------------------------------------------------------------------
+# Concentration and Gini correlation (added after comments by P. Giudici)
+# ---------------------------------------------------------------------------
+# Simply: "concentration" asks whether an explanation puts most of the weight
+# on a few characteristics (a short, parsimonious explanation) or spreads it
+# over many. The Gini correlation asks whether two importance vectors agree
+# in the *sizes* of the importances as well as in their order.
+#
+# Scientifically:
+# * importance_concentration(I): Gini coefficient (one-dimensional Lorenz
+#   Zonoid) of the importance shares, 2 Cov(I, rank(I)) / (K mean(I)); 0 when
+#   all K features are equally important, (K-1)/K when one feature carries all
+#   (Calzarossa, Giudici & Zieni 2025, Artif. Intell. Rev. 58:150).
+# * gini_correlation(x, y) = Cov(x, F_y(y)) / Cov(x, F_x(x)) with empirical
+#   cdfs from average ranks (Schechtman & Yitzhaki 1987; bounds [-1, 1] for any
+#   marginals, Schechtman & Yitzhaki 1999, Econ. Lett. 63:133). It is not
+#   symmetric: G(x, y) uses the values of x and the ranks of y.
+
+def importance_concentration(I) -> float:
+    from scipy.stats import rankdata
+    I = np.abs(np.asarray(I, float))
+    k, mu = I.size, I.mean()
+    if mu <= 0:
+        return float("nan")
+    return float(2 * np.cov(I, rankdata(I), bias=True)[0, 1] / (k * mu))
+
+
+def gini_correlation(x, y) -> float:
+    """G(x, y) = Cov(x, F_y(y)) / Cov(x, F_x(x)): values of x, ranks of y."""
+    from scipy.stats import rankdata
+    x = np.asarray(x, float); y = np.asarray(y, float)
+    den = np.cov(x, rankdata(x), bias=True)[0, 1]
+    if den <= 0:
+        return float("nan")
+    return float(np.cov(x, rankdata(y), bias=True)[0, 1] / den)
+
+
+def gini_correlations(I_hat, I_true) -> dict:
+    """Both directions and their mean, for an estimated and a true importance vector."""
+    a, b = gini_correlation(I_hat, I_true), gini_correlation(I_true, I_hat)
+    return dict(gini_est_true=a, gini_true_est=b, gini_mean=float(np.nanmean([a, b])))

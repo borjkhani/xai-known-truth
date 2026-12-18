@@ -70,3 +70,26 @@ set MKL_NUM_THREADS=1
 set OPENBLAS_NUM_THREADS=1
 start "xai-run-v2" cmd /c "for /l %i in (1,1,20) do python scripts\02_run_grid.py --config configs\grid_v2.yaml --jobs 16"
 ```
+
+## Robustness run (after Prof. Giudici's comments, configs/robustness.yaml)
+
+**Simple version.** For 90 of the simulated portfolios, each model is refitted 20 times on resampled data and every
+explainer is computed again, to see how much each explanation changes when the data change a little.
+
+**Scientific version.** `scripts/07_robustness.py` uses the grid's own portfolios (same seeds) at n = 20,000:
+3 scenarios × 3 ρ × 2 default rates × 5 replications, 6 models, the original fit plus 20 bootstrap refits, and all
+five explainers. Each portfolio is saved to `results/raw/robustness_cells/`; re-running resumes. Expected: one night
+on 16 workers (about 1.5 core-hours per portfolio, mostly Shapley–Lorenz, RGE and the neural network).
+
+```bat
+cd %USERPROFILE%\Documents\GitHub\xai-known-truth
+conda activate xai
+git pull
+set OMP_NUM_THREADS=1
+set MKL_NUM_THREADS=1
+set OPENBLAS_NUM_THREADS=1
+start "xai-robustness" cmd /c "for /l %i in (1,1,20) do python scripts\07_robustness.py --config configs\robustness.yaml --jobs 16"
+```
+
+Afterwards: `python scripts\08_robustness_tables.py`, then
+`git add -f results\raw\robustness_results.csv` and push.
