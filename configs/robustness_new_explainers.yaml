@@ -17,7 +17,7 @@ n_test: 20000
 n_explain: 300              # as configs/robustness.yaml (the truth key 'interventional' uses all 300)
 n_explain_new: 100          # borrowers explained by KernelSHAP and LIME; truth key 'interventional_sub'
 kernel_n_bg: 50             # k-means summary of the 200-row background
-kernel_nsamples: auto       # shap default: 2*p + 2048 coalitions
+kernel_nsamples: 500        # coalitions per borrower; vs the shap default (2*p+2048): <=3.4% mean difference, same global ranking (pilot, 19 Dec 2026)
 lime_samples: 1000
 n_explain_conditional: 50
 n_background: 200
