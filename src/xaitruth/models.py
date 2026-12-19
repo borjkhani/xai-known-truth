@@ -31,6 +31,27 @@ from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import StandardScaler
 
 
+def _split(y, seed: int, X=None, group_duplicates: bool = False):
+    """80/20 train/validation split for early stopping.
+
+    With group_duplicates=True and copies of rows present (bootstrap refits), identical rows are kept on the same side, so the validation rows are
+    never copies of training rows (otherwise early stopping never triggers on a bootstrap sample). With False the
+    split is the original one, unchanged.
+    """
+    rng = np.random.default_rng(seed)
+    if group_duplicates:
+        _, inv = np.unique(np.asarray(X, float), axis=0, return_inverse=True)
+        inv = np.asarray(inv).ravel()
+        group_duplicates = inv.max() + 1 < len(y)        # only when there are copies of rows
+    if not group_duplicates:
+        idx = rng.permutation(len(y)); cut = int(0.8 * len(y))
+        return idx[:cut], idx[cut:]
+    groups = rng.permutation(inv.max() + 1)
+    val_groups = groups[int(0.8 * groups.size):]
+    va = np.isin(inv, val_groups)
+    return np.where(~va)[0], np.where(va)[0]
+
+
 class LogisticScorecard:
     name = "Scorecard"
 
@@ -87,9 +108,8 @@ class GBM:
     def fit(self, X, y, X_val=None, y_val=None):
         import xgboost as xgb
         if X_val is None:
-            rng = np.random.default_rng(self.seed)
-            idx = rng.permutation(len(y)); cut = int(0.8 * len(y))
-            X, X_val, y, y_val = X[idx[:cut]], X[idx[cut:]], y[idx[:cut]], y[idx[cut:]]
+            tr, va = _split(y, self.seed, X, getattr(self, "group_duplicates", False))
+            X, X_val, y, y_val = X[tr], X[va], y[tr], y[va]
         self.model_ = xgb.XGBClassifier(random_state=self.seed, **self.params)
         self.model_.fit(X, y, eval_set=[(X_val, y_val)], verbose=False)
         return self
@@ -140,9 +160,7 @@ class NeuralNet:
         X = np.asarray(X, float)
         self.sc_ = StandardScaler().fit(X)
         Z = self.sc_.transform(X)
-        rng = np.random.default_rng(self.seed)
-        idx = rng.permutation(len(y)); cut = int(0.8 * len(y))
-        tr, va = idx[:cut], idx[cut:]
+        tr, va = _split(y, self.seed, X, getattr(self, "group_duplicates", False))
         grid = ([(self.hidden, 1e-3 if self.alpha is None else self.alpha)] if self.hidden is not None else self.GRID)
         best = (np.inf, None)
         for h, a in grid:

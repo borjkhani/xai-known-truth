@@ -94,18 +94,25 @@ start "xai-robustness" cmd /c "for /l %i in (1,1,20) do python scripts\07_robust
 Afterwards: `python scripts\08_robustness_tables.py`, then
 `git add -f results\raw\robustness_results.csv` and push.
 
-## KernelSHAP and LIME run (v3.0, configs/robustness_new_explainers.yaml)
+## v3.0 run: KernelSHAP and LIME, and the boosting and network refits redone
 
-**Simple version.** The same 90 portfolios and the same resampled data as the robustness run, now explained with
-two more methods, KernelSHAP and LIME. At 5,000 and 100,000 borrowers only the original fit is explained.
+**Simple version.** Two jobs, one after the other. (1) Boosting and the neural network are refitted again on the 90
+robustness portfolios, now with a correct early-stopping split, and all five original explainers are recomputed for
+them. (2) All six models are explained with two more methods, KernelSHAP and LIME.
 
-**Scientific version.** `scripts/07_robustness.py` with `explainers: [kernel_shap, lime]`: n = 20,000 with the original
-fit plus 20 bootstrap refits (the same seeds, hence the same refits, as `configs/robustness.yaml`), and n = 5,000 and
-100,000 with the original fit only. 100 borrowers explained per fit; KernelSHAP with a 50-centroid k-means background
-and 500 coalitions, LIME with 1,000 samples. Output: `results/raw/robustness_new_explainers_cells/`; re-running resumes.
-Expected (from a cloud pilot, rough): about 11–21 h in quiet mode on 6 workers, or one night at full power.
+**Why (1).** On a bootstrap sample, the 20% early-stopping validation set contained copies of training rows, so
+boosting and the network never stopped early (about 2,000 trees instead of 172) and the refits were overfitted. The
+models now keep copies of a row on the same side of the split (`group_duplicates`, `src/xaitruth/models.py`). Original
+fits, models without early stopping and the Taiwan runs are unchanged.
 
-Quiet mode (default, low priority, 6 workers), in the Anaconda Prompt:
+**Scientific version.** `configs/robustness_fix.yaml`: GBM and NeuralNet, n = 20,000, original fit + 20 refits, the five
+original explainers. `configs/robustness_new_explainers.yaml`: all six models, KernelSHAP and LIME; n = 20,000 with
+20 refits, n = 5,000 and 100,000 original fit only; 100 borrowers explained per fit; KernelSHAP with a 50-centroid
+k-means background and 500 coalitions, LIME with 1,000 samples. Same seeds as `configs/robustness.yaml`. Each portfolio
+is saved under `results/raw/<config>_cells/`; re-running resumes. Expected (rough, from a cloud pilot): about one
+night at full power, about one and a half days in quiet mode.
+
+Quiet mode (default: low priority, 6 workers), in the Anaconda Prompt:
 
 ```bat
 cd %USERPROFILE%\Documents\GitHub\xai-known-truth
@@ -116,10 +123,10 @@ pip install lime
 set OMP_NUM_THREADS=1
 set MKL_NUM_THREADS=1
 set OPENBLAS_NUM_THREADS=1
-start "xai-new-explainers" /low cmd /c "for /l %i in (1,1,20) do python scripts\07_robustness.py --config configs\robustness_new_explainers.yaml --jobs 6"
+start "xai-v3" /low cmd /c "for /l %i in (1,1,20) do (python scripts\07_robustness.py --config configs\robustness_fix.yaml --jobs 6 & python scripts\07_robustness.py --config configs\robustness_new_explainers.yaml --jobs 6)"
 ```
 
-Full power (overnight): the same, but the last line with `--jobs 16` and without `/low`.
+Full power (overnight): the same last line with `--jobs 16` (both places) and without `/low`.
 
 Afterwards: `python scripts\08_robustness_tables.py`, then
-`git add -f results\raw\robustness_new_explainers_results.csv` and push.
+`git add -f results\raw\robustness_fix_results.csv results\raw\robustness_new_explainers_results.csv` and push.

@@ -1,0 +1,17 @@
+# v3.0 rerun of boosting and the network with the duplicate-aware early-stopping split (scripts/07_robustness.py).
+# The portfolios are the main grid's own (same seed as configs/grid_v2.yaml), at n = 20,000.
+seed: 20261214
+scenarios: [linear, nonlinear, interaction]
+rho: [0.0, 0.4, 0.8]
+n_train: [20000]
+default_rate: [0.02, 0.08]
+replications: 5
+models: [GBM, NeuralNet]
+explainers: [shap_interventional, shap_conditional_gaussian, permutation_importance, shapley_lorenz, rge_refit]
+bootstrap_refits: 20        # resamples of the training portfolio (plus the original fit)
+rge_bootstraps: 20          # RGE refits 12 reduced models per fit; lower this to save time
+rge_subsample: 20000
+n_test: 20000
+n_explain: 300              # borrowers for interventional SHAP (as the grid's stability check)
+n_explain_conditional: 50
+n_background: 200

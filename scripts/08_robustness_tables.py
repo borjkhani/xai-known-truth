@@ -57,10 +57,14 @@ def summarise(d):
 def main():
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "results" / "raw" / "robustness_results.csv"
     d = pd.read_csv(src)
-    new = ROOT / "results" / "raw" / "robustness_new_explainers_results.csv"   # KernelSHAP and LIME (v3.0)
-    if len(sys.argv) == 1 and new.exists():
-        d = pd.concat([d, pd.read_csv(new)], ignore_index=True)
-        d = d.drop_duplicates(subset=["scenario", "rho", "n_train", "default_rate", "rep", "model", "explainer", "boot"])
+    # v3.0: boosting and the network refitted with the duplicate-aware early-stopping split (replaces their v2.0
+    # refits), and KernelSHAP and LIME for all models. Later files override earlier ones row by row.
+    for f in ("robustness_fix_results.csv", "robustness_new_explainers_results.csv"):
+        f = ROOT / "results" / "raw" / f
+        if len(sys.argv) == 1 and f.exists():
+            d = pd.concat([d, pd.read_csv(f)], ignore_index=True)
+    d = d.drop_duplicates(subset=["scenario", "rho", "n_train", "default_rate", "rep", "model", "explainer", "boot"],
+                          keep="last")
     P = summarise(d)
     tag = "quick" if "quick" in src.name else ""
     P.to_csv(ROOT / "results" / "raw" / f"robustness{('_' + tag) if tag else ''}_per_portfolio.csv", index=False)

@@ -85,9 +85,12 @@ def run_portfolio(scenario, rho, n, dr, rep, cfg):
     for name in cfg["models"]:
         mdl0 = make_model(name, seed); mdl0.fit(X, y)          # NN: tuned once, settings reused below
         def new_model(s, name=name, mdl0=mdl0):
-            if name == "NeuralNet":
-                return MODELS[name](seed=s, hidden=mdl0.hidden_, alpha=mdl0.alpha_)
-            return make_model(name, s)
+            # refits are trained on bootstrap samples: keep copies of a row on one side of the early-stopping split
+            # (v3.0 fix; without it boosting and the network never stop early on a bootstrap sample)
+            m = (MODELS[name](seed=s, hidden=mdl0.hidden_, alpha=mdl0.alpha_) if name == "NeuralNet"
+                 else make_model(name, s))
+            m.group_duplicates = True
+            return m
         n_boot = cfg.get("bootstrap_refits_by_n", {}).get(n, cfg["bootstrap_refits"])
         for b in range(-1, n_boot):                              # b = -1: the original fit
             if b < 0:
@@ -120,7 +123,7 @@ def main():
                                    range(cfg["replications"])))
     if a.only:
         cells = cells[: a.only]
-    tag = "robustness_quick" if a.quick else Path(a.config).stem
+    tag = (Path(a.config).stem + "_quick") if a.quick else Path(a.config).stem
     part = ROOT / "results" / "raw" / f"{tag}_cells"; part.mkdir(parents=True, exist_ok=True)
     cell_file = lambda c: part / f"{c[0]}_rho{c[1]}_n{c[2]}_dr{c[3]}_rep{c[4]}.csv"
 
