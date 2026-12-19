@@ -22,6 +22,11 @@ Global measures:
   PDs (Giudici & Raffinetti, 2021) with coalitions evaluated by masking
   (interventional) rather than refitting, sampled by permutations.
 * RGE: see safe_metrics.rge.
+Model-agnostic baselines (added in v3.0):
+* kernel_shap: KernelSHAP (Lundberg & Lee, 2017) on the log-odds, with a
+  k-means summary of the background as the masker (interventional).
+* lime_attributions: LIME (Ribeiro, Singh & Guestrin, 2016) on the log-odds,
+  library defaults (quartile discretisation, kernel width 0.75*sqrt(p)).
 """
 from __future__ import annotations
 
@@ -154,6 +159,35 @@ def shap_conditional_gaussian(model, X: np.ndarray, X_train: np.ndarray, n_perm:
         vals = model.decision_function(Zall.reshape(-1, p) * sd + mu).reshape(len(keys), n_mc).mean(1)
         phi[i] = _accumulate(orders, dict(zip(keys, vals)), p)
     return phi
+
+
+def kernel_shap(model, X: np.ndarray, background: np.ndarray, n_bg: int = 50,
+                nsamples="auto", seed: int = 0) -> np.ndarray:
+    """KernelSHAP attributions on the log-odds scale (n x p)."""
+    import shap
+    rng = np.random.default_rng(seed)
+    if background.shape[0] > n_bg:
+        bg = shap.kmeans(background, n_bg)          # weighted centroids; keep the weights
+    else:
+        bg = background
+    np.random.seed(int(rng.integers(2**31 - 1)))   # KernelExplainer samples with the global RNG
+    ex = shap.KernelExplainer(model.decision_function, bg)
+    return np.asarray(ex.shap_values(X, nsamples=nsamples, silent=True))
+
+
+def lime_attributions(model, X: np.ndarray, X_train: np.ndarray, num_samples: int = 1000,
+                      seed: int = 0) -> np.ndarray:
+    """LIME weights on the log-odds scale (n x p), library defaults otherwise."""
+    from lime.lime_tabular import LimeTabularExplainer
+    p = X.shape[1]
+    ex = LimeTabularExplainer(X_train, mode="regression", random_state=seed,
+                              feature_names=[f"x{j}" for j in range(p)])
+    out = np.zeros_like(X, dtype=float)
+    for i in range(X.shape[0]):
+        e = ex.explain_instance(X[i], model.decision_function, num_features=p, num_samples=num_samples)
+        for j, w in e.as_map()[1]:
+            out[i, j] = w
+    return out
 
 
 # ---------------------------------------------------------------- global

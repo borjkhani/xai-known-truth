@@ -24,8 +24,8 @@ import pandas as pd
 import yaml
 
 from xaitruth import TrueModel, global_importance, interventional_shap
-from xaitruth.explain import (permutation_importance, shap_conditional_gaussian,
-                              shap_interventional, shapley_lorenz)
+from xaitruth.explain import (kernel_shap, lime_attributions, permutation_importance,
+                              shap_conditional_gaussian, shap_interventional, shapley_lorenz)
 from xaitruth.models import MODELS, make_model
 from xaitruth.safe_metrics import rge
 from xaitruth.truth import conditional_shap
@@ -36,11 +36,23 @@ ROOT = Path(__file__).resolve().parents[1]
 def explain_all(mdl, name, X, y, Xt, yt, Xe, Xc, B, cfg, seed, rge_factory):
     """Global importance (length 12) of every explainer for one fitted model."""
     out, secs = {}, {}
-    t = time.time(); out["shap_interventional"] = global_importance(shap_interventional(mdl, Xe, B, seed=seed)); secs["shap_interventional"] = time.time() - t
-    t = time.time(); out["shap_conditional_gaussian"] = global_importance(
-        shap_conditional_gaussian(mdl, Xc, X, n_perm=16, n_mc=64, seed=seed)); secs["shap_conditional_gaussian"] = time.time() - t
-    t = time.time(); out["permutation_importance"] = np.abs(permutation_importance(mdl, Xt[:5000], yt[:5000], 3, seed)); secs["permutation_importance"] = time.time() - t
-    t = time.time(); out["shapley_lorenz"] = np.abs(shapley_lorenz(mdl, Xt[:1000], B, n_perm=10, n_bg=30, seed=seed)); secs["shapley_lorenz"] = time.time() - t
+    E = cfg["explainers"]
+    if "shap_interventional" in E:
+        t = time.time(); out["shap_interventional"] = global_importance(shap_interventional(mdl, Xe, B, seed=seed)); secs["shap_interventional"] = time.time() - t
+    if "shap_conditional_gaussian" in E:
+        t = time.time(); out["shap_conditional_gaussian"] = global_importance(
+            shap_conditional_gaussian(mdl, Xc, X, n_perm=16, n_mc=64, seed=seed)); secs["shap_conditional_gaussian"] = time.time() - t
+    if "permutation_importance" in E:
+        t = time.time(); out["permutation_importance"] = np.abs(permutation_importance(mdl, Xt[:5000], yt[:5000], 3, seed)); secs["permutation_importance"] = time.time() - t
+    if "shapley_lorenz" in E:
+        t = time.time(); out["shapley_lorenz"] = np.abs(shapley_lorenz(mdl, Xt[:1000], B, n_perm=10, n_bg=30, seed=seed)); secs["shapley_lorenz"] = time.time() - t
+    m = cfg.get("n_explain_new", 100)       # KernelSHAP and LIME explain the first m borrowers of Xe
+    if "kernel_shap" in E:
+        t = time.time(); out["kernel_shap"] = global_importance(kernel_shap(
+            mdl, Xe[:m], B, n_bg=cfg.get("kernel_n_bg", 50), nsamples=cfg.get("kernel_nsamples", "auto"), seed=seed)); secs["kernel_shap"] = time.time() - t
+    if "lime" in E:
+        t = time.time(); out["lime"] = global_importance(lime_attributions(
+            mdl, Xe[:m], X, num_samples=cfg.get("lime_samples", 1000), seed=seed)); secs["lime"] = time.time() - t
     if rge_factory is not None:
         rng = np.random.default_rng(seed + 5)
         sub = rng.choice(len(y), size=min(len(y), cfg["rge_subsample"]), replace=False)
@@ -64,9 +76,11 @@ def run_portfolio(scenario, rho, n, dr, rep, cfg):
     I_int = global_importance(interventional_shap(tm, Xe, B))
     I_cond = global_importance(conditional_shap(tm, Zc, n_perm=32, n_mc=128, seed=seed + 3))
     base = dict(scenario=scenario, rho=rho, n_train=n, default_rate=dr, rep=rep)
+    keys = [("interventional", I_int), ("conditional", I_cond)]
+    if {"kernel_shap", "lime"} & set(cfg["explainers"]):     # the same borrowers as KernelSHAP and LIME
+        keys.append(("interventional_sub", global_importance(interventional_shap(tm, Xe[: cfg.get("n_explain_new", 100)], B))))
     rows = [dict(base, model="truth", explainer=k, boot=-1, seconds=0.0,
-                 **{f"imp_{j}": v[j] for j in range(len(v))}) for k, v in
-            (("interventional", I_int), ("conditional", I_cond))]
+                 **{f"imp_{j}": v[j] for j in range(len(v))}) for k, v in keys]
     brng = np.random.default_rng(seed + 99)
     for name in cfg["models"]:
         mdl0 = make_model(name, seed); mdl0.fit(X, y)          # NN: tuned once, settings reused below
@@ -74,7 +88,8 @@ def run_portfolio(scenario, rho, n, dr, rep, cfg):
             if name == "NeuralNet":
                 return MODELS[name](seed=s, hidden=mdl0.hidden_, alpha=mdl0.alpha_)
             return make_model(name, s)
-        for b in range(-1, cfg["bootstrap_refits"]):            # b = -1: the original fit
+        n_boot = cfg.get("bootstrap_refits_by_n", {}).get(n, cfg["bootstrap_refits"])
+        for b in range(-1, n_boot):                              # b = -1: the original fit
             if b < 0:
                 mdl, Xb, yb = mdl0, X, y
             else:

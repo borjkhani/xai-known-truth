@@ -1,0 +1,23 @@
+# KernelSHAP and LIME (v3.0) on the robustness portfolios (scripts/07_robustness.py).
+# Same seeds as configs/robustness.yaml, so the bootstrap refits are the same samples as for the other five
+# explainers. n = 20,000: original fit + 20 refits (fidelity, concentration, robustness).
+# n = 5,000 and 100,000: original fit only (fidelity and concentration across sample sizes).
+seed: 20261214
+scenarios: [linear, nonlinear, interaction]
+rho: [0.0, 0.4, 0.8]
+n_train: [5000, 20000, 100000]
+default_rate: [0.02, 0.08]
+replications: 5
+models: [Scorecard, ScorecardIV, LogitRaw, GAM, GBM, NeuralNet]
+explainers: [kernel_shap, lime]
+bootstrap_refits: 20
+bootstrap_refits_by_n: {5000: 0, 100000: 0}
+rge_subsample: 20000
+n_test: 20000
+n_explain: 300              # as configs/robustness.yaml (the truth key 'interventional' uses all 300)
+n_explain_new: 100          # borrowers explained by KernelSHAP and LIME; truth key 'interventional_sub'
+kernel_n_bg: 50             # k-means summary of the 200-row background
+kernel_nsamples: auto       # shap default: 2*p + 2048 coalitions
+lime_samples: 1000
+n_explain_conditional: 50
+n_background: 200

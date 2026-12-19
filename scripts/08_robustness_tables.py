@@ -33,7 +33,8 @@ def summarise(d):
     rows = []
     for kv, g in d[d.model != "truth"].groupby(key + ["model", "explainer"]):
         *port, m, ex = kv
-        tkey = "conditional" if ex == "shap_conditional_gaussian" else "interventional"
+        tkey = ("conditional" if ex == "shap_conditional_gaussian"
+                else "interventional_sub" if ex in ("kernel_shap", "lime") else "interventional")
         T = truth.loc[tuple(port) + (tkey,)].to_numpy(float)
         A = g.sort_values("boot")[imp].to_numpy(float)
         A = np.abs(A); S = A / A.sum(axis=1, keepdims=True)       # importance shares
@@ -55,7 +56,12 @@ def summarise(d):
 
 def main():
     src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "results" / "raw" / "robustness_results.csv"
-    P = summarise(pd.read_csv(src))
+    d = pd.read_csv(src)
+    new = ROOT / "results" / "raw" / "robustness_new_explainers_results.csv"   # KernelSHAP and LIME (v3.0)
+    if len(sys.argv) == 1 and new.exists():
+        d = pd.concat([d, pd.read_csv(new)], ignore_index=True)
+        d = d.drop_duplicates(subset=["scenario", "rho", "n_train", "default_rate", "rep", "model", "explainer", "boot"])
+    P = summarise(d)
     tag = "quick" if "quick" in src.name else ""
     P.to_csv(ROOT / "results" / "raw" / f"robustness{('_' + tag) if tag else ''}_per_portfolio.csv", index=False)
     cols = ["rank_stability", "conc", "conc_true", "conc_sd", "n_significant", "sig_true_drivers", "sig_recall",
