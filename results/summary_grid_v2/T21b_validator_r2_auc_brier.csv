@@ -1,0 +1,7 @@
+model,r2
+AUC and Brier score only,0.186
+model x log10 defaults,0.709
+"model x log10 defaults + AUC, Brier",0.733
+"full design (+ scenario, rho)",0.763
+"full design + AUC, Brier",0.798
+"for comparison, v2.0: AUC, Brier, three-refit check",0.439
