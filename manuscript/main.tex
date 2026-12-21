@@ -5,7 +5,7 @@
 \usepackage[authoryear,round]{natbib}
 \usepackage{setspace}\onehalfspacing
 
-\title{Fusing fidelity, concentration and robustness: a known-truth multi-criteria evaluation of post hoc explanations for credit-risk models}
+\title{Fusing fidelity, concentration and robustness: a multi-criteria evaluation of post hoc explanations.}
 \author{Mehdi Borjkhani, PhD\thanks{Corresponding author. International Centre for Translational Eye Research (ICTER),
 Institute of Physical Chemistry, Polish Academy of Sciences, Warsaw, Poland. Email: borjkhani@gmail.com.
 ORCID: 0000-0003-0469-0902.}
@@ -16,21 +16,19 @@ ORCID: 0000-0003-0469-0902.}
 \maketitle
 
 \begin{abstract}
-Post hoc explanations of machine-learning credit models are required by regulators and given to declined
-applicants, yet the true drivers of default are unknown on real data, so explanation methods are usually compared on a
-single criterion that needs no truth, such as robustness. We argue that no single criterion is enough and propose a
-known-truth multi-criteria evaluation that fuses fidelity to the true explanation, concentration and robustness to
-resampling into one score. Simulated loan portfolios with correlated predictors, look-alike features without effect,
-nonlinear effects and interactions provide exact interventional and conditional Shapley values. Six models, from
-weight-of-evidence scorecards to gradient boosting and a neural network, are explained with seven post hoc methods:
+ While advanced post hoc explanation methods of machine-learning models are available, meta-models that consistently compare them are  limited. Explanation methods are usually compared on a
+single criterion that needs no truth, such as robustness, or concentration. We argue that no single criterion is enough and propose a
+ multi-criteria evaluation that fuses fidelity to the true explanation, concentration and robustness 
+ into one score. We apply our method to credit scoring, one of the high risk applications of artificial intelligence, as established by the European AI Act. Simulated loan portfolios with correlated predictors, look-alike features without effect,
+nonlinear effects and interactions provide exact explanations. Six alternative machine learning models, from
+weight-of-evidence scorecards to gradient boosting and a neural network, are then explained with seven post hoc methods:
 interventional SHAP (exact or TreeSHAP), conditional SHAP, KernelSHAP, LIME, permutation importance, Shapley--Lorenz
-values and Rank Graduation Explainability (RGE). Within a model and portfolio the three criteria are nearly
-uncorrelated ($-0.14$ to 0.19), and the most faithful method also has the best combined score in only 23\% of cases.
-Conditional and interventional SHAP score highest (0.924 and 0.920), followed by KernelSHAP and LIME; a SHAP method
-ranks first under every fusion rule and weighting tried, while permutation importance, RGE and Shapley--Lorenz values,
+values and Rank Graduation Explainability (RGE). Within a model and portfolio the criteria are nearly
+uncorrelated ($-0.14$ to 0.19), and the most faithful method  has the best combined score in only 23\% of cases. 
+Conditional and interventional SHAP score highest (0.924 and 0.920), followed by KernelSHAP and LIME; while permutation importance, RGE and Shapley--Lorenz values,
 whose concentration departs most from the truth, trail. Scoring raw concentration as ``higher is better'' would put
 permutation importance first. With 5,000 borrowers fidelity falls to 0.80--0.90. On public credit-card data the methods
-keep the simulated concentration ordering. Explanation methods should be benchmarked on all three criteria together;
+6keep the simulated concentration ordering. We conclude that explanation methods should be benchmarked on all three criteria together;
 robustness and concentration alone, the criteria a validator can measure, can mislead.
 \end{abstract}
 
