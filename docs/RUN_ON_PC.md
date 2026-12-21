@@ -130,3 +130,34 @@ Full power (overnight): the same last line with `--jobs 16` (both places) and wi
 
 Afterwards: `python scripts\08_robustness_tables.py`, then
 `git add -f results\raw\robustness_fix_results.csv results\raw\robustness_new_explainers_results.csv` and push.
+
+## v4.0: rank-graduation scores (AURGA, AURGE, AURGR)
+
+**Simple version.** For the same 90 portfolios, each of the six models is fitted at five training sizes (5k to 100k)
+and explained by all seven methods. At 20,000 borrowers we also (a) add Gaussian noise to the test borrowers at five
+levels and explain again, and (b) remove variables one by one in each method's order and watch the predictions change.
+These three curves give AURGA (fidelity), AURGR (robustness) and AURGE (explainability), as in Giudici & Kolesnikov.
+
+**Scientific version.** `scripts/12_rg_metrics.py` with `configs/rg_metrics.yaml`: original fits only, same seeds as
+the main grid; noise N(0, (α·SD)²) with α = 0.1–0.5 on the test, explanation and conditional sets; deletion curves on
+1,000 test borrowers with 5 background draws per masking, plus the true interventional order as a reference. RGE
+refits are fitted once per model and reused. Each portfolio is saved under `results/raw/rg_metrics_cells/`; re-running
+resumes. Expected (rough, from a cloud pilot of one 20k portfolio, 414 s): about 5–7 hours in quiet mode, about
+2.5–3.5 hours at almost full power.
+
+Quiet mode (default), in the Anaconda Prompt:
+
+```bat
+cd %USERPROFILE%\Documents\GitHub\xai-known-truth
+conda activate xai
+git stash
+git pull
+set OMP_NUM_THREADS=1
+set MKL_NUM_THREADS=1
+set OPENBLAS_NUM_THREADS=1
+start "xai-v4" /low cmd /c "for /l %i in (1,1,5) do python scripts\12_rg_metrics.py --config configs\rg_metrics.yaml --jobs 6"
+```
+
+Almost full power: the same last line with `--jobs 14` and without `/low`.
+
+Afterwards: `git add -f results\raw\rg_metrics_results.csv` and push.
