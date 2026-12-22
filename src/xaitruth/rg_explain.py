@@ -73,12 +73,19 @@ def aurge(curve) -> float:
 
 
 # ------------------------------------------------------------------ robustness (input noise)
-def add_noise(X, sd, alpha: float, seed: int = 0) -> np.ndarray:
-    """X + N(0, (alpha * sd_j)^2) on every column j."""
+def add_noise(X, sd, alpha: float, seed: int = 0, cols=None) -> np.ndarray:
+    """X + N(0, (alpha * sd_j)^2) on column j, for every column or only for `cols` (e.g. the continuous ones).
+
+    The random draws are made for every column, so a given seed perturbs a column the same way whether or not the
+    other columns are included."""
     if alpha == 0:
         return X.copy()
     rng = np.random.default_rng(seed)
-    return X + rng.normal(size=X.shape) * (alpha * np.asarray(sd))[None, :]
+    e = rng.normal(size=X.shape) * (alpha * np.asarray(sd, float))[None, :]
+    if cols is not None:
+        keep = np.ones(X.shape[1], bool); keep[list(cols)] = False
+        e[:, keep] = 0.0
+    return X + e
 
 
 def aurgr(alphas, rgr_values) -> float:
@@ -104,3 +111,52 @@ class RGERefits:
     def importance(self, model, X_test) -> np.ndarray:
         full = model.predict_proba(X_test)
         return np.abs(np.array([1.0 - rga(full, m.predict_proba(X_test[:, keep])) for keep, m in self.models]))
+
+
+# ---------------------------------------------------------------- explanation-based explainability (v4.1)
+class MaskedModel:
+    """The fitted model with some variables removed: they are held at fixed values (their training means) inside the
+    model, so its output no longer depends on them. Every other attribute is passed through to the fitted model."""
+
+    def __init__(self, model, cols, values):
+        self._m = model
+        self._cols = np.asarray(list(cols), int)
+        self._vals = np.asarray(values, float)[self._cols] if len(self._cols) else np.zeros(0)
+
+    def _fix(self, X):
+        X = np.array(X, dtype=float, copy=True)
+        if self._cols.size:
+            X[..., self._cols] = self._vals
+        return X
+
+    def decision_function(self, X):
+        return self._m.decision_function(self._fix(X))
+
+    def predict_proba(self, X):
+        return self._m.predict_proba(self._fix(X))
+
+    def __getattr__(self, name):
+        return getattr(self._m, name)
+
+
+def mask_columns(X, cols, values) -> np.ndarray:
+    """Copy of X with the columns `cols` set to `values[cols]`."""
+    X = np.array(X, dtype=float, copy=True)
+    cols = list(cols)
+    if cols:
+        X[:, cols] = np.asarray(values, float)[cols]
+    return X
+
+
+def rge_explanation_curve(importance_fn, full_importance, order, values) -> np.ndarray:
+    """c_k = RGA(I-hat, I-hat_k), k = 0..K, where I-hat_k is the explanation after removing the first k variables of
+    `order`: importance_fn(cols) must return the explainer's global importance with those variables removed (held at
+    `values`); the removed variables get importance zero. AURGE is then aurge(c)."""
+    I = np.asarray(full_importance, float); K = len(I)
+    c = np.ones(K + 1)
+    for k in range(1, K + 1):
+        cols = list(order[:k])
+        Ik = np.asarray(importance_fn(cols), float).copy()
+        Ik[cols] = 0.0
+        c[k] = rga(I, Ik)
+    return c

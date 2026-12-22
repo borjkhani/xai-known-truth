@@ -65,3 +65,36 @@ def test_rge_refits_rank_strong_feature_first():
     full = LR().fit(X, y)
     imp = RGERefits(LR, X, y).importance(full, X)
     assert imp.argmax() == 0 and imp[2] < imp[1]
+
+
+def test_masked_model_and_explanation_curve():
+    import numpy as np
+    from xaitruth.rg_explain import MaskedModel, mask_columns, rge_explanation_curve, add_noise, aurge
+
+    class Lin:
+        name = "Lin"
+        w = np.array([3.0, 2.0, 1.0, 0.0])
+        def decision_function(self, X): return np.asarray(X) @ self.w
+        def predict_proba(self, X): return 1 / (1 + np.exp(-self.decision_function(X)))
+
+    rng = np.random.default_rng(0); X = rng.normal(size=(500, 4)); mu = X.mean(0)
+    m = MaskedModel(Lin(), [0], mu)
+    # the masked model ignores column 0 and passes other attributes through
+    X2 = X.copy(); X2[:, 0] += 5
+    assert np.allclose(m.decision_function(X), m.decision_function(X2)) and m.name == "Lin"
+    # permutation-type importance of a masked column is exactly zero
+    def imp(cols):
+        mm = MaskedModel(Lin(), cols, mu); base = mm.decision_function(X); out = []
+        for j in range(4):
+            Xp = X.copy(); Xp[:, j] = rng.permutation(Xp[:, j]); out.append(np.mean(np.abs(mm.decision_function(Xp) - base)))
+        return np.array(out)
+    full = imp([])
+    assert imp([0])[0] == 0.0
+    c = rge_explanation_curve(imp, full, np.argsort(-full), mu)
+    assert c[0] == 1.0 and c[1] < 1.0 and 0 <= aurge(c) <= 1
+    assert np.allclose(mask_columns(X, [1], mu)[:, 1], mu[1])
+    # continuous-only noise leaves the other columns unchanged
+    Xn = add_noise(X, X.std(0), 0.5, seed=1, cols=[0, 2])
+    assert np.array_equal(Xn[:, [1, 3]], X[:, [1, 3]]) and not np.array_equal(Xn[:, 0], X[:, 0])
+    # same seed, same draw on a column whether or not other columns get noise
+    assert np.allclose(add_noise(X, X.std(0), 0.5, seed=1)[:, 0], Xn[:, 0])

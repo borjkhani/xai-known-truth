@@ -1,0 +1,23 @@
+# v4.1 (scripts/16_rg_v41.py): explanation-based AURGE and AURGR with noise on continuous variables only, at 20,000 borrowers.
+# Same seeds as configs/robustness.yaml and the main grid; original fits only (no bootstrap).
+seed: 20261214
+scenarios: [linear, nonlinear, interaction]
+rho: [0.0, 0.4, 0.8]
+n_train: [5000, 10000, 20000, 50000, 100000]
+default_rate: [0.02, 0.08]
+replications: 5
+models: [Scorecard, ScorecardIV, LogitRaw, GAM, GBM, NeuralNet]
+reference_n: 20000            # AURGE and AURGR are measured at this size
+noise_levels: [0.2, 0.4, 0.6, 0.8, 1.0]   # Gaussian noise on continuous variables only, multiples of the training SD
+n_deletion: 1000              # test borrowers on which the deletion curves are computed
+deletion_draws: 5             # background draws averaged per masking
+rge_subsample: 20000
+n_test: 20000
+n_explain: 300
+n_explain_new: 100
+n_explain_conditional: 50
+n_background: 200
+kernel_n_bg: 50
+kernel_nsamples: 500
+lime_samples: 1000
+continuous_cols: [0, 1, 2, 4, 5, 7, 8, 10, 11]   # all but the counts n_delinq (3), n_inquiries (6), n_accounts (9)

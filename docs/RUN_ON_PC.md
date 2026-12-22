@@ -161,3 +161,32 @@ start "xai-v4" /low cmd /c "for /l %i in (1,1,5) do python scripts\12_rg_metrics
 Almost full power: the same last line with `--jobs 14` and without `/low`.
 
 Afterwards: `git add -f results\raw\rg_metrics_results.csv` and push.
+
+## v4.1: explanation-based AURGE, noise on continuous variables only
+
+**Simple version.** Prof. Giudici asked that explainability compare explanations (not predictions), and that noise be
+added only to the continuous characteristics, more strongly. This run redoes only the 20,000-borrower part: 90
+portfolios, six models, seven explainers, each explainer re-run after removing 1 to 11 of its top variables and on
+inputs with noise of 0.2–1.0 SD. Fidelity (AURGA) is reused from v4.0.
+
+**Scientific version.** `scripts/16_rg_v41.py` with `configs/rg_v41.yaml`; same seeds and original fits as v4.0.
+Removed variables are held at their training means inside the model (`MaskedModel`), in the explained borrowers and in
+the background, and get importance zero. Saves per portfolio to `results/raw/rg_v41_cells/` and resumes. Cloud pilot:
+578 s for one portfolio. Expected on the lab PC: about 3 hours in quiet mode, about 1.5 hours at full power.
+
+Quiet mode (default), in the Anaconda Prompt:
+
+```bat
+cd %USERPROFILE%\Documents\GitHub\xai-known-truth
+conda activate xai
+git stash
+git pull
+set OMP_NUM_THREADS=1
+set MKL_NUM_THREADS=1
+set OPENBLAS_NUM_THREADS=1
+start "xai-v41" /low cmd /c "for /l %i in (1,1,5) do python scripts\16_rg_v41.py --config configs\rg_v41.yaml --jobs 6"
+```
+
+Full power: the same last line with `--jobs 16` and without `/low`.
+
+Afterwards: `git add -f results\raw\rg_v41_results.csv`, commit and push.
