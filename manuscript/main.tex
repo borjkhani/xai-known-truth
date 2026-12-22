@@ -9,33 +9,41 @@
 \author{Mehdi Borjkhani, PhD\thanks{Corresponding author. International Centre for Translational Eye Research (ICTER),
 Institute of Physical Chemistry, Polish Academy of Sciences, Warsaw, Poland. Email: borjkhani@gmail.com.
 ORCID: 0000-0003-0469-0902.}
-\and Hadi Borjkhani, PhD\thanks{HTW Berlin -- University of Applied Sciences, Berlin, Germany.}}
+\and Hadi Borjkhani, PhD\thanks{HTW Berlin -- University of Applied Sciences, Berlin, Germany.}
+\and Paolo Giudici, PhD\thanks{Department of Economics and Management, University of Pavia, Pavia, Italy. ORCID: 0000-0002-4198-0127.}}
 \date{}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
- While advanced post hoc explanation methods of machine-learning models are available, meta-models that consistently compare them are  limited. Explanation methods are usually compared on a
-single criterion that needs no truth, such as robustness, or concentration. We argue that no single criterion is enough and propose a
- multi-criteria evaluation that fuses fidelity to the true explanation, concentration and robustness 
- into one score. We apply our method to credit scoring, one of the high risk applications of artificial intelligence, as established by the European AI Act. Simulated loan portfolios with correlated predictors, look-alike features without effect,
-nonlinear effects and interactions provide exact explanations. Six alternative machine learning models, from
-weight-of-evidence scorecards to gradient boosting and a neural network, are then explained with seven post hoc methods:
-interventional SHAP (exact or TreeSHAP), conditional SHAP, KernelSHAP, LIME, permutation importance, Shapley--Lorenz
-values and Rank Graduation Explainability (RGE). Within a model and portfolio the criteria are nearly
-uncorrelated ($-0.14$ to 0.19), and the most faithful method  has the best combined score in only 23\% of cases. 
-Conditional and interventional SHAP score highest (0.924 and 0.920), followed by KernelSHAP and LIME; while permutation importance, RGE and Shapley--Lorenz values,
-whose concentration departs most from the truth, trail. Scoring raw concentration as ``higher is better'' would put
-permutation importance first. With 5,000 borrowers fidelity falls to 0.80--0.90. On public credit-card data the methods
-6keep the simulated concentration ordering. We conclude that explanation methods should be benchmarked on all three criteria together;
-robustness and concentration alone, the criteria a validator can measure, can mislead.
+While advanced post hoc explanation methods of machine-learning models are available, meta-models that consistently
+compare them are limited. Explanation methods are usually compared on a single criterion that needs no truth, such as
+robustness or concentration. We argue that no single criterion is enough and propose a multi-criteria evaluation that
+measures fidelity to the true explanation, explainability and robustness with rank graduation metrics---the areas
+under the rank graduation accuracy, explainability and robustness curves (AURGA, AURGE and AURGR)---and compares their
+weightings by a mean--variance efficient frontier, as in Markowitz portfolio theory. We apply our method to credit
+scoring, one of the high-risk applications of artificial intelligence, as established by the EU Artificial
+Intelligence Act. Simulated loan portfolios with correlated predictors, look-alike features without effect, nonlinear
+effects and interactions provide exact explanations. Six alternative machine learning models, from weight-of-evidence
+scorecards to gradient boosting and a neural network, are then explained with seven post hoc methods: interventional
+SHAP (exact or TreeSHAP), conditional SHAP, KernelSHAP, LIME, permutation importance, Shapley--Lorenz values and Rank
+Graduation Explainability (RGE). The three criteria are nearly unrelated (Spearman correlations 0.14--0.23), and the
+method that is best on one of them is also best on their equally weighted combination in only 26--40\% of cases.
+Interventional SHAP has the highest fidelity (AURGA 0.982) and is efficient for 70\% of the 231 weightings, followed
+by LIME (42\%) and KernelSHAP (35\%), whereas permutation importance and RGE are efficient for none. On public
+credit-card data, where only explainability and robustness can be measured, Shapley--Lorenz values and conditional
+SHAP form the frontier. We conclude that explanation methods should be benchmarked on all criteria together, and that
+the efficient frontier shows which methods are worth considering whatever weight a user gives to each criterion.
 \end{abstract}
 
-\noindent\textbf{Keywords:} explainable AI; multi-criteria evaluation; information fusion; credit risk; Shapley values; model validation; simulation
+\noindent\textbf{Keywords:} explainable AI; multi-criteria evaluation; information fusion; rank graduation; efficient frontier; credit risk; Shapley values; model validation
 
 \section{Introduction}
-Lenders increasingly score applicants with machine-learning models such as gradient boosting and neural
+Post hoc explanation methods are now routinely used to justify the decisions of machine-learning models in
+high-stakes settings, from medicine to finance, but there is no agreed way to tell which method explains a given model
+best. We study this question in a setting where the answer can be checked and where it carries legal weight: credit
+scoring. Lenders increasingly score applicants with machine-learning models such as gradient boosting and neural
 networks, which usually rank borrowers better than the logistic scorecard \citep{lessmann2015}, and must still
 explain each decision to the applicant, to model validators and to supervisors. The EU Artificial Intelligence
 Act classifies creditworthiness assessment of natural persons as a high-risk use \citep{euaiact2024}, and US
@@ -61,14 +69,21 @@ both: an interventional key that is ``true to the model'' and a conditional key 
 
 We compare seven post hoc explainers---interventional SHAP (exact for additive models, TreeSHAP for gradient
 boosting), conditional SHAP, KernelSHAP, LIME, permutation importance, Shapley--Lorenz values and Rank Graduation
-Explainability---on three criteria: \emph{fidelity} to the true explanation, measured by the Gini correlation, which
-uses the values of the importances as well as their ranks \citep{schechtman1987}; \emph{concentration}, the Lorenz
-Zonoid of the importance shares; and \emph{robustness} to resampling of the training data \citep{calzarossa2025}.
-Our central message is that an explanation method cannot be trusted on any one of these criteria: a method can be
-faithful but fragile, stable but wrongly concentrated, or concentrated but unfaithful. We therefore fuse the three
-criteria into one judgement, a combined score that is their mean, in the spirit of the integrated score of the SAFE
-AI framework \citep{giudici2026safe}, and check it against a ranking that does not depend on the scales of the
-criteria. The known truth also lets us address five further questions. Do explanations recover the true drivers, their ranking and direction, and each
+Explainability---on three criteria measured with the rank graduation metrics of the SAFE AI framework
+\citep{giudici2025rga,babaei2025,giudici2026safe}, applied here to explanations rather than to predictions:
+\emph{fidelity}, the agreement between the estimated and the true explanation as the training sample shrinks (AURGA);
+\emph{explainability}, how fast the model's predictions change when the variables are removed in the order that the
+explanation gives (AURGE); and \emph{robustness}, how little the explanation changes when the inputs are perturbed
+(AURGR). In each, the true or the unperturbed explanation plays the role of the response and the estimated or perturbed
+one that of the prediction, so that the three criteria share one rank-based scale from 0 to 1. Our central message is
+that an explanation method cannot be trusted on any one of these criteria: a method can be faithful but fragile, stable
+but less explanatory, or explanatory but unfaithful. We therefore combine them, and because there is no single right
+weighting, we compare the weightings as a portfolio manager compares portfolios: for each weighting, the mean combined
+score of a method over models and portfolios is its return and its standard deviation its risk, and the efficient
+frontier \citep{markowitz1952} shows which methods are worth choosing for some weighting and which are dominated for
+all. We confirm the result with the criteria of an earlier version of this analysis: the Gini correlation with the
+truth \citep{schechtman1987}, the Lorenz Zonoid concentration and bootstrap robustness \citep{calzarossa2025}, fused into
+a combined score. The known truth also lets us address five further questions. Do explanations recover the true drivers, their ranking and direction, and each
 borrower's attributions (RQ1)? Which features of the data break them: correlation, nonlinearity,
 interactions, sample size or a low default rate (RQ2)? When they fail, is the error in the fitted model or in
 the explanation method (RQ3)? Can a validator who does not know the truth tell which model is best
@@ -94,8 +109,11 @@ conventional models, and increasingly so as defaults become rarer. Robustness an
 nothing about whether an explanation is right: a robust explanation is not necessarily a faithful one. Several
 criteria are therefore needed, and combining them into one judgement is a fusion problem of its own: \citet{nauta2023}
 recommend evaluating several properties together, and the SAFE AI framework fuses accuracy, explainability and
-robustness into one score for the model \citep{giudici2026safe}. Our design adds the missing benchmark for credit
-risk, so that the explainers can be compared on fidelity to a known truth, on concentration and on robustness at once,
+robustness into one score for the model \citep{giudici2026safe}, measuring each as the area under a rank graduation
+curve that degrades as the data, the variables or the inputs are perturbed, and combining the three areas by
+arithmetic, geometric or quadratic means. We use these areas for explanations rather than for predictions, and we
+compare their weightings by an efficient frontier instead of fixing one. Our design adds the missing benchmark for credit
+risk, so that the explainers can be compared on fidelity to a known truth, on explainability and on robustness at once,
 and so that a combined score can be checked against the truth.
 
 \paragraph{Shapley values.} Shapley values attribute a prediction to its inputs through the value function $v(S)$ of a coalitional game
@@ -296,7 +314,63 @@ reasons are given in practice only to declined applicants, we also compute, amon
 with the highest predicted probability of default, the top-three and top-four overlaps and the share whose largest
 risk-increasing contribution is the true largest one (``first reason correct'').
 
-\subsection{Fidelity, concentration and robustness}
+\subsection{Rank graduation metrics of explanations}\label{sec:rg}
+The main comparison of the seven explanation methods uses the rank graduation family
+\citep{giudici2025rga,babaei2025,giudici2026safe}, applied to explanations. For two vectors $y$ and $\hat y$ of length
+$m$, let $y_{[1]}\le\dots\le y_{[m]}$ be the values of $y$ in increasing order and $y_{\langle i\rangle}$ the value of
+$y$ at the element with the $i$-th smallest $\hat y$ (averaged over ties in $\hat y$). The Rank Graduation Accuracy
+\begin{equation}
+\mathrm{RGA}(y,\hat y)=\frac{\sum_{i=1}^m i\,y_{\langle i\rangle}-\sum_{i=1}^m i\,y_{[m+1-i]}}
+{\sum_{i=1}^m i\,y_{[i]}-\sum_{i=1}^m i\,y_{[m+1-i]}}
+\end{equation}
+is 1 when $\hat y$ orders $y$ as $y$ orders itself, 0 when it orders it in reverse, and about 0.5 for an unrelated
+ordering; unlike a rank correlation, it weights each element by its value of $y$, so swapping two large values costs
+more than swapping two small ones. Each criterion is the area under a curve of RGA values as a test is made gradually
+harder, normalised to $[0,1]$ by the length of its horizontal axis.
+
+\emph{Fidelity (AURGA).} The true global importance $I^*$ of the twelve features plays the role of $y$ and the
+estimated importance $\hat I$ that of $\hat y$. The test is made harder by removing training data: on the same
+portfolio, the models are fitted and explained at $n=100{,}000$, 50,000, 20,000, 10,000 and 5,000 borrowers, and RGA is
+plotted against the share of data removed, $1-n/100{,}000$ (0 to 0.95). Each method is graded against the truth it
+targets (conditional SHAP against the conditional key, the others against the interventional key; KernelSHAP and LIME
+against the interventional importance of the same 100 borrowers they explain).
+
+\emph{Explainability (AURGE).} At $n=20{,}000$, the variables are removed one at a time in the order of the method's
+own estimated importance, as a user of the explanation would, and the model's predictions $\hat y_{-(k)}$ for 1,000
+test borrowers are recomputed with the first $k$ removed variables replaced by the values of a randomly drawn
+background borrower (jointly, averaged over five draws; the model is not refitted). Following \citet{babaei2025},
+$\mathrm{RGE}_k=1-\mathrm{RGA}(\hat y,\hat y_{-(k)})$; since an unrelated ordering gives RGA of about 0.5, we use
+$\min\{1,2\,\mathrm{RGE}_k\}$, which runs from 0 to 1, and AURGE is its area over $k/K$, $k=0,\dots,12$. An
+explanation that ranks first the variables on which the model relies most makes the predictions change fastest and
+has the highest AURGE. As a reference, the same curve is computed in the order of the true interventional importance.
+
+\emph{Robustness (AURGR).} At $n=20{,}000$, Gaussian noise with standard deviation $\alpha\sigma_j$, where $\sigma_j$ is
+the training standard deviation of feature $j$, is added to every feature of the borrowers being explained
+($\alpha=0.1,\dots,0.5$; the model, the training data and the background are unchanged, and the explainers use the
+same random seeds), and the importance $\hat I_\alpha$ is computed again. $\mathrm{RGR}(\alpha)=\mathrm{RGA}(\hat I,
+\hat I_\alpha)$, with $\mathrm{RGR}(0)=1$, and AURGR is its area over $\alpha\in[0,0.5]$.
+
+The three scores are computed on the 90 portfolios used for robustness below (all scenarios, correlations and default
+rates, five replications), for the six fitted models and the seven explainers, that is 540 model--portfolio cases per
+explainer.
+
+\subsection{Combining the criteria: an efficient frontier}\label{sec:frontier}
+For a weighting $w=(w_A,w_E,w_R)$, $w\ge0$, $w_A+w_E+w_R=1$, the combined score of an explainer in a case is
+$S_w=w_A\,\mathrm{AURGA}+w_E\,\mathrm{AURGE}+w_R\,\mathrm{AURGR}$. As in portfolio selection \citep{markowitz1952}, where
+assets are combined with weights and a portfolio is judged by its mean return and its risk, we judge an explainer at a
+given weighting by the mean $\mu(w)$ of $S_w$ over the 540 cases (its return) and by its standard deviation $\sigma(w)$
+across them (its risk): an explainer whose score depends little on the model and the data is the safer choice in
+advance. An explainer is efficient at $w$ if no other explainer has both a higher or equal mean and a lower or equal
+standard deviation, one of them strictly. We evaluate every weighting on a grid of step 0.05 (231 weightings) and report,
+for each explainer, the share of weightings at which it is efficient and at which it has the highest mean; for each
+explainer we also draw its own frontier, the weightings that no other weighting of the same explainer improves on in
+both mean and risk. Since fidelity needs the truth, a validator of a real model can use only explainability and
+robustness; we therefore repeat the analysis with $S_w=w_E\,\mathrm{AURGE}+w_R\,\mathrm{AURGR}$ (21 weightings), on the
+simulated portfolios and on real data.
+
+\subsection{Original criteria: Gini fidelity, concentration and bootstrap robustness}
+As a check, we also use the criteria of an earlier version of this analysis.
+
 \emph{Fidelity.} Rank correlations ignore the size of the importances, so an explainer that ranks a weak driver just above a null
 feature is penalised as much as one that swaps the two strongest drivers. We therefore also report the Gini
 correlation \citep{schechtman1987}, $G(X,Y)=\mathrm{Cov}(X,F_Y(Y))/\mathrm{Cov}(X,F_X(X))$, computed with
@@ -324,7 +398,7 @@ importance share across resamples exceeds $1/K$ \citep{calzarossa2025}---compare
 90 portfolios, the original fit is also explained at 5,000 and 100,000 borrowers, which gives fidelity and
 concentration across sample sizes for all seven explainers.
 
-\subsection{A combined multi-criteria score}\label{sec:combined}
+\subsection{A combined score of the original criteria}\label{sec:combined}
 Each criterion answers a different question, so we score them on a common scale from 0 (worst) to 1 (best) for every
 portfolio, model and explainer, and fuse them by their mean:
 \begin{equation}
@@ -570,60 +644,150 @@ Means over 540 portfolios; 95\% confidence intervals.}
 \label{fig:methods}
 \end{figure}
 
-\subsection{Gini correlation: agreement in values as well as ranks}
-The Gini correlation between estimated and true importance is higher than the Spearman correlation for every
-explainer and sample size in the full design (five explainers, 1,620 portfolios; Table T25), because it weights agreement on the large importances more than the order of
-the small ones: with 5,000 borrowers it ranges from 0.84 to 0.91 across explainers (Spearman 0.78--0.83), and with
-100,000 from 0.95 to 0.98 (Spearman 0.93--0.96). The two measures are closely related across portfolios (correlation
-0.93), but they do not always pick the same explainer: permutation importance is closest to the truth for a given
-model and portfolio in 33\% of cases by the Gini correlation and in 24\% by Spearman, RGE in 25\% and 18\%,
-interventional SHAP in 17\% and 21\%, conditional SHAP in 14\% and 24\%, and Shapley--Lorenz values in 11\% and 13\%
-(ties shared equally among the tied explainers). The best explainer depends strongly on the sample size.
-Interventional SHAP has the highest mean Gini correlation at 100,000 borrowers (0.98) and is the closest to the truth
-in 33\% of cases there, but in only 5\% at 5,000, where it has the lowest mean of the five (0.84); permutation importance has the
-highest mean at 5,000 (0.91) and is closest to the truth in 56\% of cases there. Because interventional SHAP estimates
-exactly the quantity used as the interventional truth, whereas permutation importance, Shapley--Lorenz values and RGE
-measure related but different quantities (a loss in accuracy or in ranking ability), these comparisons ask how well
-each method recovers the drivers of the model as defined by Shapley values, not whether each method estimates its own
-target well. The asymmetry of the Gini correlation is small here: $G(\hat I,I^*)$
-averages 0.93 and $G(I^*,\hat I)$ 0.92.
+\subsection{Rank graduation scores of seven explainers}\label{sec:res-rg}
+Figure~\ref{fig:rg} shows the three curves and Table~\ref{tab:rg} their areas (Table T30).
 
-\subsection{Concentration: more parsimonious is not more faithful}
-The true explanations have a known concentration: 0.50 under the interventional key and 0.43 under the conditional
-key, on a scale from 0 (equal importance) to 0.92 (one feature only). The explainers differ systematically from it
-(Table T24). Permutation importance is the most concentrated (0.68 on the fitted models) and exceeds the truth by
-0.17 (0.15--0.20 across models); Shapley--Lorenz values exceed it by 0.08; RGE is close to the truth on average ($-0.01$), but only because opposite errors cancel (from $-0.26$ for the
-neural network and $-0.14$ for gradient boosting to $+0.19$ for the logistic regression); interventional SHAP is
-less concentrated than the truth ($-0.08$) and conditional SHAP slightly so ($-0.03$). Applying the explainers to the
-true model shows where the difference comes from. There, interventional SHAP reproduces the true concentration
-exactly, whereas permutation importance is 0.20 and Shapley--Lorenz values 0.13 more concentrated than the truth:
-their excess concentration is a property of what they measure---the loss in accuracy or in Lorenz Zonoid when a
-feature is removed, which in our design is disproportionately large for the strongest drivers---not of the fitted
-model. The
-shortfall of interventional SHAP, by contrast, is estimation noise in the fitted models, which spreads importance
-onto weak and null features and shrinks with the sample: $-0.14$ at 5,000 borrowers, $-0.03$ at 100,000. A higher
-concentration therefore marks a more parsimonious explanation, but not a more faithful one, and comparing the
-concentration of different explainers says as much about the explainers as about the model. Within one explainer the
-gap to the true concentration does track fidelity: for interventional SHAP of the fitted models, the absolute gap and
-the Gini correlation with the truth are negatively related (Spearman $-0.60$ across 9,720 model--portfolio pairs;
-$-0.17$ for logistic regression to $-0.85$ for the scorecard and the GAM). A validator does not know the true
-concentration, however, so this relation cannot be used to check an explanation in practice.
+\emph{Fidelity.} With 100,000 borrowers every method orders the true importances well (RGA 0.97--0.99); as the training
+data shrink to 5,000 borrowers, RGA falls to between 0.89 (LIME) and 0.94 (permutation importance;
+Figure~\ref{fig:rg}a). Over the whole curve interventional SHAP is the most faithful method (AURGA 0.982), followed by
+KernelSHAP (0.979), Shapley--Lorenz values (0.976), permutation importance (0.973), RGE (0.972), conditional SHAP (0.969,
+against its own key) and LIME (0.963). As with the Gini correlation below, permutation importance loses least fidelity
+with small samples, and interventional SHAP leads with ample data. LIME and conditional SHAP are least faithful for the
+two scorecards (AURGA 0.93--0.95), whose step functions they approximate by smooth or discretised surrogates.
 
-\subsection{Seven explainers on three criteria}
-The analyses above use the full design and five explainers. On the 90 robustness
-portfolios, all seven explainers, including KernelSHAP and LIME, are compared on the three criteria
-(Figure~\ref{fig:multi}; Tables T25b, T26 and T28). KernelSHAP behaves like interventional SHAP, whose quantity it
-estimates: its fidelity is 0.81 with 5,000 borrowers, 0.94 with 20,000 and 0.98 with 100,000 (interventional SHAP 0.82,
-0.95 and 0.98), and it is less concentrated than the truth by about as much ($-0.13$ to $-0.03$). LIME is about as faithful
-with small samples (0.80) but gains less from more data (0.94 at 100,000, the lowest of the seven) and stays less
-concentrated than the truth ($-0.12$ to $-0.06$). On these portfolios permutation importance again has the highest
-fidelity with 5,000 borrowers (0.90) and overstates the true concentration by 0.16--0.19 at every sample size. The
-fidelity values here differ slightly from those of the full design (for example 0.82 rather than 0.84 for
-interventional SHAP at 5,000 borrowers) because they rest on 90 rather than 1,620 portfolios.
+\emph{Explainability.} Removing the variables in each method's order moves the predictions at a similar speed for all
+methods (AURGE 0.728--0.751; Figure~\ref{fig:rg}b): Shapley--Lorenz values 0.751, interventional SHAP 0.750, RGE
+0.749, permutation importance 0.744, KernelSHAP 0.743, LIME 0.734 and conditional SHAP 0.728. Removing them in the
+true order gives 0.745 on average, so the explanations of the fitted model reach or exceed it (0.98--1.01 of the
+true-order value): the deletion curve measures how much the fitted model relies on each variable, which an explanation
+of that model captures and the true process need not. Conditional SHAP is lowest because it credits look-alike
+features that the model barely uses, whose removal moves the predictions little. AURGE varies more across models than
+across methods (true-order value 0.72 for the scorecard to 0.77 for gradient boosting).
+
+\emph{Robustness.} LIME (AURGR 0.998) and conditional SHAP (0.993) are the most stable under input noise, followed by
+interventional SHAP (0.978), KernelSHAP (0.976), permutation importance (0.973), Shapley--Lorenz values (0.972) and RGE
+(0.960; Figure~\ref{fig:rg}c). Almost all of the instability comes from the two scorecards (AURGR 0.941 on average,
+against 0.997 for the other four models). Three characteristics are counts (past delinquencies, inquiries and number
+of accounts), and a scorecard bins them at integer edges, so even the smallest noise moves many borrowers to another
+bin: the curve drops at the first noise level and then stays flat. For the smooth models the explanations hardly
+change up to half a standard deviation of noise. LIME and conditional SHAP, which evaluate the model over perturbed or
+sampled inputs, are much less affected by the scorecards' steps. Rare defaults lower robustness slightly (0.973 with
+2\% defaults, 0.984 with 8\%).
+
+The three scores carry largely separate information. Across explainers, models and portfolios, their Spearman
+correlations are 0.14 (fidelity and explainability), 0.15 (fidelity and robustness) and 0.23 (explainability and
+robustness); comparing the seven explainers within one model and portfolio, they are 0.39, $-0.07$ and $-0.02$. The
+explainer that is best on one score is also best on their equally weighted combination in 40\% (fidelity), 40\%
+(explainability) and 26\% (robustness) of cases, against 14\% by chance.
+
+\begin{figure}[!htbp]\centering
+\makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig_rg_curves.png}}
+\caption{Rank graduation curves of seven explanation methods; 90 portfolios, six fitted models. (a) Fidelity: RGA
+between the true and the estimated global importance as the training sample shrinks from 100,000 to 5,000 borrowers;
+the area under this curve, over the share of data removed, is AURGA. (b) Explainability: $\min\{1,2\,\mathrm{RGE}_k\}$,
+the change in the model's predictions for 1,000 test borrowers when the $k$ variables ranked first by the method are
+replaced by background values, at 20,000 borrowers; dashed: removal in the true order; the area is AURGE. (c)
+Robustness: RGA between the importance on clean inputs and on inputs with Gaussian noise of $\alpha$ times each
+feature's standard deviation, at 20,000 borrowers; the area is AURGR. Means over 540 model--portfolio cases with 95\%
+confidence intervals.}
+\label{fig:rg}
+\end{figure}
+
+\begin{table}[!htbp]\centering\small
+\caption{Rank graduation scores of seven explanation methods: mean (standard deviation) over 540 model--portfolio
+cases. AURGE relative: AURGE divided by its value for removal in the true order.}
+\label{tab:rg}
+\begin{tabular}{lcccc}
+\toprule
+Method & AURGA (fidelity) & AURGE (explainability) & AURGE relative & AURGR (robustness)\\
+\midrule
+Interventional SHAP & 0.982 (0.015) & 0.750 (0.062) & 1.007 & 0.978 (0.033)\\
+KernelSHAP & 0.979 (0.018) & 0.743 (0.060) & 0.998 & 0.976 (0.033)\\
+Shapley--Lorenz values & 0.976 (0.016) & 0.751 (0.063) & 1.008 & 0.972 (0.043)\\
+Permutation importance & 0.973 (0.022) & 0.744 (0.069) & 0.998 & 0.973 (0.055)\\
+RGE & 0.972 (0.030) & 0.749 (0.066) & 1.005 & 0.960 (0.058)\\
+Conditional SHAP & 0.969 (0.022) & 0.728 (0.066) & 0.978 & 0.993 (0.008)\\
+LIME & 0.963 (0.026) & 0.734 (0.065) & 0.985 & 0.998 (0.002)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The efficient frontier}\label{sec:res-frontier}
+Because AURGA and AURGR lie close to 1 and AURGE near 0.75, the mean combined score depends mostly on the weight given
+to explainability, which is also the most variable score across cases; the frontier is therefore most informative when
+the explainers are compared at the same weighting (Figure~\ref{fig:frontier}; Table T31). Interventional SHAP has the
+highest mean combined score for 68\% of the 231 weightings and is efficient for 70\%. LIME has the highest mean for 29\%,
+the weightings with most weight on robustness, and is efficient for 42\%; KernelSHAP is efficient for 35\% although it is
+never first, because for weightings that favour explainability its score varies least across cases. Shapley--Lorenz
+values are efficient for 9\% and conditional SHAP for 7\%; permutation importance and RGE are dominated at every
+weighting. At the corners of the simplex, interventional SHAP has both the highest mean and the lowest standard deviation
+when only fidelity counts (0.982, 0.015); when only explainability counts, Shapley--Lorenz values and interventional SHAP
+have the highest means (0.751 and 0.750) and KernelSHAP the lowest risk; when only robustness counts, LIME dominates every
+other method (0.998, 0.002). With nearly equal weights (0.35, 0.35, 0.30) the means are close (0.890--0.900), and
+interventional SHAP and KernelSHAP are the efficient methods. Each method's own frontier across weightings
+(Figure~\ref{fig:frontier}a) is a single point for LIME, whose best weighting has both the highest mean and the lowest
+risk, and longest for permutation importance, whose efficient weightings trade a small gain in mean for a large rise in
+risk. With explainability and robustness
+only, the criteria a validator can measure on a real model, LIME becomes efficient for 71\% of the 21 weightings,
+interventional SHAP for 43\%, KernelSHAP for 33\% and Shapley--Lorenz values for 14\%; permutation importance, RGE and
+conditional SHAP for none (Figure~\ref{fig:frontier}b,d).
+
+\begin{figure}[!htbp]\centering
+\makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig_frontier.png}}
+\caption{Mean--variance (Markowitz) comparison of the weightings of the rank graduation scores. For each method and
+weighting, return is the mean of the combined score and risk its standard deviation, over 540 model--portfolio cases
+(a, b) or over 30 fits on the Taiwan data, three models and ten training samples of 12,000 clients (c). (a) Simulated
+data, AURGA, AURGE and AURGR: the weightings that are efficient for each method, from 231 on a grid of step 0.05. (b, c)
+AURGE and AURGR only (21 weightings): each method's path from all weight on robustness (open marker) to all weight on
+explainability (filled marker). (d) Share of weightings at which a method is efficient, that is, no other method has a
+higher mean and a lower standard deviation.}
+\label{fig:frontier}
+\end{figure}
+
+\subsection{A check with the original criteria}\label{sec:res-robust}
+The original criteria lead to the same conclusion (Figure~\ref{fig:multi}; Tables T24--T29). \emph{Fidelity.} The Gini
+correlation between estimated and true importance is higher than the Spearman correlation for every explainer and
+sample size, because it weights agreement on the large importances more than the order of the small ones; on the 90
+portfolios it rises from 0.80--0.90 with 5,000 borrowers to 0.94--0.98 with 100,000. Interventional SHAP and KernelSHAP
+are most faithful with ample data (0.98) and permutation importance with small samples (0.90), as with AURGA.
+
+\emph{Concentration.} The true explanations have a known concentration: 0.50 under the interventional key and 0.43 under
+the conditional key, on a scale from 0 (equal importance) to 0.92 (one feature only). Permutation importance is the most
+concentrated method (0.68 on the fitted models, 0.17 above the truth) and Shapley--Lorenz values exceed the truth by 0.08;
+RGE is close to it on average ($-0.01$) only because opposite errors cancel ($-0.26$ for the neural network to $+0.19$
+for the logistic regression); interventional SHAP, KernelSHAP and LIME are less concentrated than the truth. Applied to the
+true model, interventional SHAP reproduces the true concentration exactly, whereas permutation importance is 0.20 and
+Shapley--Lorenz values 0.13 more concentrated: their excess concentration is a property of what they measure, not of the
+fitted model. A more concentrated explanation is more parsimonious, but not more faithful.
+
+\emph{Robustness.} Across 20 bootstrap refits of the 90 portfolios with 20,000 borrowers, the importance rankings are
+fairly stable (0.86--0.91), and the model matters as much as the explainer: 0.86--0.95 for the additive models,
+0.85--0.91 for gradient boosting and 0.70--0.85 for the neural network. Conditional and interventional SHAP are the most
+robust (0.908 and 0.902) and Shapley--Lorenz values the least (0.860); RGE is the least robust explainer for the neural
+network (0.700), because every refit without a feature adds the network's own training noise. The early-stopping split
+matters: with refits that never stopped early, gradient boosting and the neural network would look much less stable
+(0.74--0.80 and 0.55--0.78). Rare defaults reduce robustness for every explainer (0.82--0.88 with 2\% defaults against
+0.90--0.94 with 8\%), in line with \citet{ballegeer2025}. The significance rule of \citet{calzarossa2025} keeps only true
+drivers, for every explainer, but keeps fewer of them for permutation importance, Shapley--Lorenz values and RGE (57--62\%
+of the truly important features) than for interventional SHAP (84\%). The most robust explainer for a model and
+portfolio is also the one closest to the truth in only 21\% of cases (14\% by chance): robustness is not fidelity.
+
+\emph{Combined score.} Within a model and portfolio, the three original criteria are nearly uncorrelated (0.19, $-0.14$
+and 0.08), and the most faithful explainer has the best combined score in only 23\% of cases. Fused by their mean, the
+explainers rank conditional SHAP 0.924, interventional SHAP 0.920, KernelSHAP 0.915, LIME 0.909, Shapley--Lorenz values
+0.899, permutation importance 0.880 and RGE 0.878; a SHAP method ranks first under the geometric mean, the minimum, the
+mean of z-scores and every one of the 231 weightings (conditional SHAP for 64\%, interventional SHAP for 36\%), and
+interventional SHAP, conditional SHAP and KernelSHAP are the only explainers that no other beats on all three mean
+criteria. By the Friedman test the differences are significant ($\chi^2=911$, 540 model--portfolio pairs), and by the
+Nemenyi critical difference \citep{demsar2006} conditional and interventional SHAP do not differ, nor do permutation
+importance and RGE. If raw concentration counted as ``higher is better'', permutation importance would rank first
+(0.854): a truth-free concentration score rewards exactly the property in which this explainer misleads. The two analyses
+agree on the leading group (interventional SHAP and KernelSHAP, with conditional SHAP or LIME depending on the weight on
+robustness) and on the methods that trail (permutation importance and RGE).
 
 \begin{figure}[!htbp]\centering
 \makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig_multicriteria.png}}
-\caption{Seven explanation methods on three criteria and their combination; 90 portfolios, six fitted models.
+\caption{The original criteria and their combination; 90 portfolios, six fitted models.
 (a) Fidelity: Gini correlation between estimated and true importance (mean of both directions), by training size.
 (b) Concentration of the explanation minus the true concentration. (c) Robustness: mean Spearman correlation between
 the importance ranking of each of 20 bootstrap refits and the original fit, by model, at 20,000 borrowers. (d) Combined
@@ -634,86 +798,10 @@ interventional key). Means with 95\% confidence intervals over 540 model--portfo
 \label{fig:multi}
 \end{figure}
 
-\subsection{Robustness is not fidelity}\label{sec:res-robust}
-Across 20 bootstrap refits of 90 portfolios with 20,000 borrowers, the importance rankings of all seven explainers are
-fairly stable (robustness 0.86--0.91; Table T26), and the model matters as much as the explainer
-(Figure~\ref{fig:multi}c). For the additive models robustness is 0.86--0.95, for gradient boosting 0.85--0.91 and for
-the neural network 0.70--0.85. Among explainers, conditional and interventional SHAP are the most robust (0.908 and
-0.902), followed by KernelSHAP and LIME (both 0.894), permutation importance (0.883), RGE (0.875) and Shapley--Lorenz
-values (0.860). RGE is the least robust explainer for the neural network (0.700), because every refit without a
-feature adds the network's own training noise. The early-stopping split described in the methods matters: with refits
-that never stopped early, the five explainers then compared had robustness of only 0.74--0.80 for gradient boosting and 0.55--0.78
-for the neural network, which would wrongly make these models look much less stable. Rare defaults reduce robustness
-for every explainer: from 0.90--0.94 with 8\% defaults to 0.82--0.88 with 2\%, in line with the finding of
-\citet{ballegeer2025} that explanation stability falls as class imbalance grows. The concentration of an explanation
-varies little across refits (standard deviation 0.023--0.039, largest for Shapley--Lorenz values).
-
-The significance rule of \citet{calzarossa2025}, which keeps a feature when the 5th percentile of its importance
-share across resamples exceeds $1/K$, is conservative here: all the features it keeps are true
-drivers, for every explainer. The explainers differ in how many of the truly important features they keep. The true
-interventional explanation has on average 4.5 features above $1/K$; interventional SHAP keeps 84\% of them (3.7
-features), KernelSHAP 82\%, LIME 78\%, conditional SHAP 73\% (against its own key), permutation importance 62\%,
-Shapley--Lorenz values 60\% and RGE 57\%. The explainers that flag fewest features (permutation importance,
-Shapley--Lorenz values and RGE, 2.5--2.7 on average) miss true drivers of moderate importance. With 2\% defaults these
-shares fall to 49--74\%, against 66--94\% with 8\%.
-
-Robustness and fidelity are different properties. Comparing the seven explainers on the same model and portfolio,
-the most robust explainer is also the one closest to the truth (highest Gini correlation) in only 21\% of cases
-(14\% would be expected by chance with seven explainers), and
-the Spearman correlation between robustness and fidelity across the seven explainers, computed within each model and
-portfolio, averages 0.19. Conditional SHAP is the most robust explainer in 40\% of cases although it targets a
-different key, and permutation importance is nearly as robust as the SHAP methods (0.883) although it is the most
-over-concentrated. A robust explanation is not necessarily a faithful one, which is why the ground truth is needed to
-compare explainers.
-
-The explainers also differ in cost (Table T26; mean wall-clock time per fitted model on one desktop PC with 14 parallel
-workers, indicative only; interventional SHAP explains 300 borrowers, conditional SHAP 50, KernelSHAP and LIME 100).
-Permutation importance took
-0.13~s on average, conditional SHAP 0.54~s, LIME 1.1~s, interventional SHAP 1.6~s (exact and almost instantaneous for
-the additive models), Shapley--Lorenz values 2.1~s, KernelSHAP 2.6~s and RGE 3.7~s, RGE because it refits the model
-once per feature.
-
-\subsection{Fusing the criteria: a combined score}
-The three criteria carry largely separate information (Table T29e). Across explainers, models and portfolios,
-fidelity and concentration are unrelated (Spearman correlation of their scores 0.03), robustness and concentration
-nearly so (0.20), and fidelity and robustness move together (0.56), mostly because both are lower for the neural
-network and with rare defaults; comparing the seven explainers within one model and portfolio, the correlations are
-0.19, $-0.14$ and 0.08. An explainer chosen on one criterion is therefore often a poor choice on the others: the most
-faithful explainer for a given model and portfolio also has the best combined score in only 23\% of cases, the most
-robust one in 36\% and the one closest to the true concentration in 50\% (14\% by chance).
-
-Fused into the combined score (Table T28; Figure~\ref{fig:multi}d), the explainers rank as follows: conditional SHAP
-0.924, interventional SHAP 0.920, KernelSHAP 0.915, LIME 0.909, Shapley--Lorenz values 0.899, permutation importance
-0.880 and RGE 0.878. Conditional SHAP has the best combined score in 36\% of model--portfolio pairs and interventional
-SHAP in 20\%, permutation importance in only 2\%. The ranking that does not depend on the scales of the criteria gives
-the same first four (mean rank 3.30, 3.42, 3.85 and 4.11 out of 7), followed by RGE (4.24), permutation importance
-(4.51) and Shapley--Lorenz values (4.58). At both default rates the four leading explainers keep their order, with lower scores for every explainer
-when defaults are rare (0.85--0.90 with 2\% defaults, 0.91--0.95 with 8\%). Across the six models the order varies more:
-a SHAP method has the highest score for every model (conditional SHAP for five, tied with interventional SHAP for
-gradient boosting; interventional SHAP for the screened scorecard), and permutation importance is last or second to last
-for every model; the neural network gives the lowest scores (0.77--0.90). Permutation importance and RGE trail although
-their fidelity is as high as that of the SHAP methods (0.945 and 0.948 against 0.951 for interventional SHAP), because
-their concentration departs most from the truth: permutation importance overstates it for every model, whereas RGE
-overstates it for the additive models and understates it for gradient boosting and the neural network.
-
-The leading group does not depend on how the criteria are fused (Table T29). The geometric mean, the
-minimum and the mean of z-scores give the same order of the first four as the plain mean; leaving out the
-concentration score puts interventional SHAP and KernelSHAP ahead of conditional SHAP; and over the 231 weightings of
-the three criteria a SHAP method ranks first every time (conditional SHAP for 64\% of weightings, interventional SHAP
-for 36\%), with interventional SHAP, conditional SHAP and KernelSHAP among the first three for 94\%, 90\% and 79\% of
-weightings; these three are also the only explainers that no other explainer beats on all three mean criteria. The
-order of the last three changes with the rule: with z-scores computed within each model and portfolio RGE moves to
-fifth, and without the concentration score permutation importance moves to fourth. The differences are significant
-overall (Friedman $\chi^2=911$, $p<10^{-100}$, 540 model--portfolio pairs); by the Nemenyi critical difference (0.39 in
-mean rank) conditional and interventional SHAP do not differ, nor do permutation importance and RGE, while each other
-pair of neighbours does. Concentration has the largest spread between explainers of the three scores (0.81--0.94,
-against 0.92--0.95 for fidelity and 0.86--0.91 for robustness), so it weighs most in the plain mean, which is why the
-fusion rule matters only for the explainers whose concentration is most wrong.
-
-The choice of how to score concentration also decides their place: if raw concentration counted as ``higher is
-better'', permutation importance would rank first (0.854), RGE third (0.811), and they would be the best explainer in
-53\% and 42\% of pairs, while LIME (0.759) and conditional SHAP (0.761), the most robust explainer, would rank last.
-A truth-free concentration score thus rewards exactly the property in which these explainers mislead.
+The explainers also differ in cost (Table T26; mean wall-clock time per fitted model on one desktop PC, indicative
+only): permutation importance took 0.13~s, conditional SHAP 0.54~s, LIME 1.1~s, interventional SHAP 1.6~s (exact and
+almost instantaneous for the additive models), Shapley--Lorenz values 2.1~s, KernelSHAP 2.6~s and RGE 3.7~s, because it
+refits the model once per feature.
 
 \section{Illustration on real data}\label{sec:real}
 On real portfolios the truth is unknown, so explanations cannot be graded. What a validator can measure is how much
@@ -759,6 +847,22 @@ as evidence that only a few characteristics drive default. Per fitted model, per
 interventional SHAP 1.7~s, LIME 1.8~s, RGE 2.8~s, conditional SHAP 2.9~s, Shapley--Lorenz values 11.0~s and
 KernelSHAP 26~s (all on the two-core cloud machine used for this illustration).
 
+On real data the truth is unknown, so fidelity (AURGA) cannot be measured, but explainability and robustness can
+(Table T32; Figure~\ref{fig:frontier}c). We computed them for the same three models, fitted on ten training samples of
+2,000 and of 12,000 clients, with the deletion curve on 1,000 test clients and noise added to the clients being
+explained, as in the simulation. With 12,000 clients, Shapley--Lorenz values have the highest AURGE (0.655), followed
+by conditional SHAP (0.610), RGE (0.569), LIME (0.563), interventional SHAP (0.556), KernelSHAP (0.534) and permutation
+importance (0.474); with 2,000 clients the first two are the same (0.647 and 0.600). Robustness to input noise is high
+for every method with 12,000 clients (AURGR 0.93--0.98) and lowest for permutation importance (0.931); it varies most
+for the GAM (0.88--0.98 across methods). On the frontier of explainability and robustness, Shapley--Lorenz values are
+efficient for 76\% of the 21 weightings, conditional SHAP for 57\% and LIME for 19\%, and interventional SHAP,
+KernelSHAP, permutation importance and RGE for none. The order differs from the simulation, where interventional SHAP
+led and conditional SHAP had the lowest AURGE, probably because several characteristics of these data are strongly
+correlated (monthly repayment status and bill amounts): when the characteristic that an attribution to the model ranks
+first is removed, its correlated companions can still carry much of the prediction.
+Explainability and robustness, the criteria a validator can measure, can therefore favour methods that a known-truth
+benchmark ranks lower, and should be read together with such a benchmark.
+
 \begin{figure}[!htbp]\centering
 \makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig9_real_data.png}}
 \caption{Real data (Taiwan credit-card defaults; \citealp{yeh2009}). Ten pairs of non-overlapping training samples at
@@ -772,17 +876,24 @@ on the same sample. (c) Jaccard overlap of the two fits' top three reasons for d
 
 \section{Discussion}
 \subsection{Which explanation method should a validator use?}
-No method wins on every criterion, and no single criterion identifies the best method. Fidelity, concentration and
-robustness carry largely separate information, and the method that is best on one of them is often mediocre on the
-others; this is why we fuse them into one judgement. On the combined score, the SHAP family comes first: conditional
-SHAP, interventional SHAP and its model-agnostic estimate KernelSHAP, followed by LIME. Within this group the choice
-depends on the question and the sample. Interventional SHAP is the best default for attribution to the model: it is
+No method wins on every criterion, and no single criterion identifies the best method. Fidelity, explainability and
+robustness carry largely separate information, and the method that is best on one of them is often not best overall;
+this is why we combine them, and why we compare all weightings by an efficient frontier instead of fixing one. On
+simulated portfolios with a known truth, interventional SHAP is the method that can be chosen with least regret: it has
+the highest fidelity, its explainability is among the highest, and it is efficient for 70\% of the weightings.
+KernelSHAP is its model-agnostic substitute, and LIME the choice only when robustness to input noise weighs most.
+Permutation importance and RGE are dominated whatever the weighting. The original criteria, with concentration in place
+of explainability and bootstrap robustness in place of robustness to noise, put the same SHAP family first. On real
+data, where only explainability and robustness can be measured, Shapley--Lorenz values and conditional SHAP form the
+frontier instead. The weighting is a choice of the user---a supervisor may weigh fidelity most, a lender explaining
+decisions to applicants may weigh robustness---and the frontier shows which methods are worth considering for any such
+choice. Within the SHAP family the choice depends on the question and the sample. Interventional SHAP is the best default for attribution to the model: it is
 exact and almost free for additive models and gradient boosting, the most faithful method with ample data (Gini
 correlation 0.98 at 100,000 borrowers), nearly as robust as conditional SHAP (0.902 against 0.908), and it keeps the most truly important features under
 resampling. Its weakness is noise with small samples, where it spreads importance onto weak and null features. Where
 no exact algorithm exists, KernelSHAP is a close substitute at a higher cost. Conditional SHAP should be chosen when the
 question is about the data rather than the model, with the caveats on its Gaussian approximation given above; its high
-combined score comes from robustness and concentration, not from fidelity to the model. LIME is cheap and robust but
+combined score on the original criteria comes from robustness and concentration, not from fidelity to the model. LIME is cheap and robust but
 gains least from more data. Permutation importance is the cheapest and ranks drivers best with 5,000 borrowers, but it
 exaggerates concentration by construction, so its importance shares should not be read as the relative weight of each
 driver, and the significance rule applied to it misses drivers of moderate importance. Shapley--Lorenz values (in the
@@ -822,10 +933,15 @@ bias and drift. The neural network was tuned over a small grid only, and its int
 permutation estimates whose own sampling error we did not isolate. We define declined applicants as the riskiest
 20\% of each portfolio, a single cut-off, and evaluate reasons against the average-borrower baseline of interventional
 SHAP; adverse-action practice sometimes uses other reference points. The conditional truth is itself a Monte Carlo estimate: two independent estimates differ by a median relative
-error of about 0.13, which bounds how precisely any conditional explanation can be graded. The real-data illustration uses a single public portfolio. The seven-explainer comparison and the combined score
-rest on 90 of the 1,620 portfolios, at three sample sizes, and robustness on 20,000 borrowers only. KernelSHAP and LIME
+error of about 0.13, which bounds how precisely any conditional explanation can be graded. The real-data illustration uses a single public portfolio. The seven-explainer comparison, the rank graduation
+scores and the combined score rest on 90 of the 1,620 portfolios; explainability and robustness to noise are measured at
+20,000 borrowers only. The deletion curve masks removed variables with background values instead of refitting the
+model, and the noise is Gaussian on every feature, which for count variables binned by a scorecard acts as a step
+rather than a gradual perturbation; other perturbations, such as swapping values between percentiles, may rank the
+methods differently. The risk on the frontier is the variability across the models and portfolios of our design, so it
+depends on that design. KernelSHAP and LIME
 were run with one setting each (500 coalitions; 1,000 samples and library defaults), and LIME's results can depend on
-its kernel width and discretisation. The combined score weights the three criteria equally; we showed that a SHAP method leads under any weights and fusion rule we tried, but the order within the leading
+its kernel width and discretisation. The combined score of the original criteria weights them equally; we showed that a SHAP method leads under any weights and fusion rule we tried, but the order within the leading
 group and among the last three depends on them. Its fidelity and concentration
 scores use the truth, so it ranks methods on a benchmark and cannot be computed for a model in use. Conditional SHAP is
 graded against its own (conditional) key, whose true concentration is lower, so its first place partly reflects a
@@ -837,19 +953,20 @@ on a coarse grid. Finally, we did not assess how well explanations recover the s
 effect, which we leave to future work.
 
 \section{Conclusion}
-An explanation method for credit-risk models cannot be trusted on a single criterion. On simulated portfolios where
-the true drivers of default are known, seven post hoc explanation methods were compared on fidelity, concentration and
-robustness, and these criteria turned out to be nearly unrelated: a method can be faithful but fragile, robust but
-wrongly concentrated, or highly concentrated yet no more faithful. Fused into one score, they rank the SHAP family
-(conditional SHAP, interventional SHAP and KernelSHAP) first, followed by LIME, and a SHAP method leads under every fusion rule
-and weighting we tried, with permutation importance, RGE and Shapley--Lorenz values behind because their concentration departs most from
-the truth. More generally, Shapley explanations of credit-risk
+An explanation method cannot be trusted on a single criterion. On simulated credit portfolios where the true drivers
+of default are known, seven post hoc explanation methods were compared on fidelity, explainability and robustness,
+measured as areas under rank graduation curves, and these criteria turned out to be nearly unrelated: a method can be
+faithful but fragile, stable but less explanatory, or explanatory but unfaithful. Comparing every weighting of the three
+by a mean--variance efficient frontier, interventional SHAP is efficient for most weightings, LIME and KernelSHAP for
+some, and permutation importance and RGE for none; the original criteria---Gini fidelity, concentration and bootstrap
+robustness---again put the SHAP family first. More generally, Shapley explanations of credit-risk
 models recover the main drivers and their direction reliably when data are plentiful, but borrower-level attributions
 and reasons for decline are much less reliable when samples are small or defaults rare. Explanations are most faithful
 for the model whose structure matches the truth, and a transparent GAM matched gradient boosting in accuracy while
 giving declined applicants the true main reason most often. Credit placed on look-alike features is an error or a
-correct answer depending on whether explanations are meant to be true to the model or to the data. Explanation methods for credit scoring should therefore be benchmarked on fidelity, concentration and robustness
-together---a benchmark like ours, with a known truth, is where fidelity and the true concentration can be measured---and
+correct answer depending on whether explanations are meant to be true to the model or to the data. Explanation methods should therefore be benchmarked on fidelity, explainability and robustness together, with an
+efficient frontier showing which methods are worth considering under any weighting---a benchmark like ours, with a
+known truth, is where fidelity can be measured---and
 model validation should report the number of defaults, the Shapley definition used and the sample-size sensitivity of reason
 codes.
 
