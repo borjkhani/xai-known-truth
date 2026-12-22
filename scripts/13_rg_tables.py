@@ -136,15 +136,17 @@ def main():
     tw = ROOT / "results" / "real_taiwan" / "rg_taiwan.csv"
     if tw.exists():
         t = pd.read_csv(tw)
-        cl = t[t.kind == "clean"].set_index(["n_train", "rep", "model", "explainer"])[IMP]
+        IMPt = sorted([c for c in t.columns if c.startswith("imp_")], key=lambda x: int(x[4:]))     # 19 features
+        DELt = sorted([c for c in t.columns if c.startswith("del_")], key=lambda x: int(x[4:]))
+        cl = t[t.kind == "clean"].set_index(["n_train", "rep", "model", "explainer"])[IMPt]
         rows = []
         for key, g in t[t.kind == "noise"].groupby(["n_train", "rep", "model", "explainer"]):
             g = g.sort_values("alpha")
             c = cl.loc[key].to_numpy(float)
             rows.append(dict(zip(["n_train", "rep", "model", "explainer"], key),
-                             AURGR=aurgr(list(g.alpha), [rga_explanation(c, v) for v in g[IMP].to_numpy(float)])))
+                             AURGR=aurgr(list(g.alpha), [rga_explanation(c, v) for v in g[IMPt].to_numpy(float)])))
         R = pd.DataFrame(rows)
-        de = t[t.kind == "deletion"].copy(); de["AURGE"] = [aurge(c) for c in de[DEL].to_numpy(float)]
+        de = t[t.kind == "deletion"].copy(); de["AURGE"] = [aurge(c) for c in de[DELt].to_numpy(float)]
         T = R.merge(de[["n_train", "rep", "model", "explainer", "AURGE"]], on=["n_train", "rep", "model", "explainer"])
         T32 = T.groupby(["n_train", "explainer"])[["AURGE", "AURGR"]].agg(["mean", "std"]).round(3)
         T32.to_csv(OUT / "T32_taiwan_rg.csv")

@@ -34,7 +34,7 @@ Interventional SHAP has the highest fidelity (AURGA 0.982), but explainability, 
 changes when its own top variables are removed, favours the methods that concentrate importance on few variables:
 Shapley--Lorenz values are efficient for 61\% of the 231 weightings, conditional SHAP for 44\%, LIME for 39\% and
 interventional SHAP for 21\%, whereas KernelSHAP is efficient for none. On public credit-card data, where only
-explainability and robustness can be measured, RGE and LIME form the frontier. Since the known truth shows that the
+explainability and robustness can be measured, LIME and Shapley--Lorenz values lead the frontier. Since the known truth shows that the
 most concentrated methods overstate how few variables matter, we conclude that explanation methods should be
 benchmarked on all criteria together, with fidelity to a known truth among them, and that the efficient frontier
 shows which methods are worth considering whatever weight a user gives to each criterion.
@@ -75,8 +75,8 @@ boosting), conditional SHAP, KernelSHAP, LIME, permutation importance, Shapley--
 Explainability---on three criteria measured with the rank graduation metrics of the SAFE AI framework
 \citep{giudici2025rga,babaei2025,giudici2026safe}, applied here to explanations rather than to predictions:
 \emph{fidelity}, the agreement between the estimated and the true explanation as the training sample shrinks (AURGA);
-\emph{explainability}, how fast the explanation itself changes when its own most important variables are
-removed (AURGE); and \emph{robustness}, how little the explanation changes when the inputs are perturbed
+\emph{explainability}, how much the explanation changes when its own most important variables are
+removed, which in practice measures how strongly it concentrates importance on a few variables (AURGE); and \emph{robustness}, how little the explanation changes when the inputs are perturbed
 (AURGR). In each, the true or the unperturbed explanation plays the role of the response and the estimated or perturbed
 one that of the prediction, so that the three criteria share one rank-based scale from 0 to 1. Our central message is
 that an explanation method cannot be judged on any one of these criteria: the method that is best on one of them is
@@ -344,12 +344,15 @@ own estimated importance, as a user of the explanation would, and the method exp
 explanation $\hat I$ plays the role of $y$ and the explanation without the first $k$ variables, $\hat I_{-(k)}$, that
 of $\hat y$. A variable is removed by holding it at its training mean inside the model, in the borrowers being
 explained and in the background, so that the model no longer depends on it; its importance is then zero (exactly so
-for interventional SHAP, KernelSHAP, permutation importance and Shapley--Lorenz values; conditional SHAP, LIME and the
-drop-one refits of RGE still give it a small share, which is set to zero). Following \citet{babaei2025},
+for KernelSHAP, permutation importance and Shapley--Lorenz values; the other methods still give it a small share in
+some cases, which is set to zero). Following \citet{babaei2025},
 $\mathrm{RGE}_k=1-\mathrm{RGA}(\hat I,\hat I_{-(k)})$; since an unrelated ordering gives RGA of about 0.5, we use
 $\min\{1,2\,\mathrm{RGE}_k\}$, which runs from 0 to 1, and AURGE is its area over $k/K$, $k=0,\dots,12$. Because RGA
 weights each variable by its value of $y$, removing the variables that carry most of an explanation's importance
-changes it most, so AURGE is higher for explanations that concentrate their importance on few variables. In an earlier
+changes it most, so AURGE is higher for explanations that concentrate their importance on few variables. In
+our runs this effect dominates: setting the top-$k$ shares of the unperturbed explanation to zero, without explaining
+the model again, reproduces the curve almost exactly (correlation 0.999 for $k=1$), so AURGE is in practice a measure
+of concentration. In an earlier
 version we compared predictions instead, $\mathrm{RGE}_k=1-\mathrm{RGA}(\hat y,\hat y_{-(k)})$ for 1,000 test
 borrowers; we report that version as a check.
 
@@ -677,7 +680,7 @@ concentration of the importance shares is 0.68 for permutation importance, 0.59 
 for RGE, against 0.41--0.44 for the others, and across cases AURGE and concentration have a Spearman correlation of
 0.52. The prediction-based version of AURGE ranks the methods differently (Shapley--Lorenz values 0.751, interventional
 SHAP 0.750, RGE 0.749, permutation importance 0.744, KernelSHAP 0.743, LIME 0.734, conditional SHAP 0.728), and the
-two versions correlate only 0.31 across cases.
+two versions have a Spearman correlation of only 0.31 across cases.
 
 \emph{Robustness.} With noise on the continuous features only, every explanation is very stable: AURGR lies between
 0.994 and 0.999 for all methods (Figure~\ref{fig:rg}c), and even at one standard deviation of noise RGR is at least
@@ -758,7 +761,7 @@ higher or equal mean and a lower or equal standard deviation, one of them strict
 \end{figure}
 
 \subsection{A check with the original criteria}\label{sec:res-robust}
-The original criteria lead to the same conclusion (Figure~\ref{fig:multi}; Tables T24--T29). \emph{Fidelity.} The Gini
+The original criteria rank the methods partly differently (Figure~\ref{fig:multi}; Tables T24--T29). \emph{Fidelity.} The Gini
 correlation between estimated and true importance is higher than the Spearman correlation for every explainer and
 sample size, because it weights agreement on the large importances more than the order of the small ones; on the 90
 portfolios it rises from 0.80--0.90 with 5,000 borrowers to 0.94--0.98 with 100,000. Interventional SHAP and KernelSHAP
@@ -797,8 +800,9 @@ importance and RGE. If raw concentration counted as ``higher is better'', permut
 (0.854): a truth-free concentration score rewards exactly the property in which this explainer misleads. The two analyses
 differ mainly through the treatment of concentration. Scored as closeness to the true concentration, as in the original
 combined score, it puts the SHAP family first and permutation importance and RGE last; the explanation-based AURGE
-instead rewards concentration as such, which is why permutation importance and Shapley--Lorenz values, the two methods that are more
-concentrated than the truth, and RGE rise on the rank graduation frontier.
+instead rewards concentration as such, which is why permutation importance, Shapley--Lorenz values and RGE rise on the rank graduation
+frontier: at 20,000 borrowers, the size at which AURGE is measured, all three are more concentrated than the true
+explanation (by 0.17, 0.09 and 0.06 on average; RGE in four of the six models).
 
 \begin{figure}[!htbp]\centering
 \makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig_multicriteria.png}}
@@ -867,15 +871,16 @@ On real data the truth is unknown, so fidelity (AURGA) cannot be measured, but e
 2,000 and of 12,000 clients, as in the simulation: each method's top variables removed in its own order and the
 clients explained again, and noise on the 13 continuous characteristics (credit limit, bill amounts and payment
 amounts; the six repayment-status codes left unchanged). With 12,000 clients, AURGE is highest for permutation
-importance and RGE (both 0.958) and Shapley--Lorenz values (0.957), followed by interventional SHAP (0.950),
-KernelSHAP (0.939), conditional SHAP (0.938) and LIME (0.933); the order is similar with 2,000 clients. Robustness is
-high for all methods but permutation importance (AURGR 0.981--0.999 against 0.930), with LIME the most stable (0.999).
-On the frontier of explainability and robustness with 12,000 clients, RGE is efficient for 67\% of the 21 weightings,
-LIME for 29\% and interventional SHAP for 10\%, and the other four methods for none; with 2,000 clients, RGE is
-efficient for 48\%, LIME for 33\%, interventional SHAP for 29\% and Shapley--Lorenz values for 14\%. As in the
-simulation, the truth-free criteria favour concentrated and stable explanations; permutation importance, which has the
-highest explainability, drops out because its explanation is the least robust to noise. Explainability and robustness,
-the criteria a validator can measure, should therefore be read together with a known-truth benchmark of fidelity.
+importance and RGE (both 0.974) and Shapley--Lorenz values (0.973), followed by interventional SHAP (0.968),
+KernelSHAP (0.962), conditional SHAP (0.961) and LIME (0.958); the order is similar with 2,000 clients. Robustness is
+highest for LIME (AURGR 0.993) and lowest for conditional SHAP (0.955) and permutation importance (0.909). On the
+frontier of explainability and robustness with 12,000 clients, LIME is efficient for 52\% of the 21 weightings,
+Shapley--Lorenz values for 33\%, interventional SHAP for 29\% and RGE for 19\%, and the other three methods for none;
+with 2,000 clients, LIME for 57\%, Shapley--Lorenz values for 29\%, interventional SHAP for 24\% and RGE for 19\%. As
+in the simulation, the truth-free criteria favour concentrated and stable explanations; permutation importance, which
+ties for the highest explainability, drops out because its explanation is the least robust to noise. Explainability
+and robustness, the criteria a validator can measure, should therefore be read together with a known-truth benchmark
+of fidelity.
 
 \begin{figure}[!htbp]\centering
 \makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig9_real_data.png}}
@@ -897,11 +902,11 @@ efficient frontier instead of fixing one. The frontier depends on the weight giv
 the truth weighs most, interventional SHAP is the method to choose: it has the highest fidelity and is efficient for 21\% of
 the weightings, all of them giving explainability a weight of at most 0.2. When explainability weighs most, permutation importance, RGE and
 Shapley--Lorenz values lead, because their explanations concentrate importance on a few variables and change most when
-those are removed; but the known truth shows that permutation importance and Shapley--Lorenz values are more
-concentrated than the true explanation, so this explainability is partly a measure of how strongly a method overstates
-how few variables matter. When robustness weighs most, LIME leads, but with noise on the continuous features only, all
+those are removed; but the known truth shows that all three are more concentrated than the true explanation at the
+size where explainability is measured, so this explainability largely measures how strongly a method overstates how
+few variables matter. When robustness weighs most, LIME leads, but with noise on the continuous features only, all
 methods are almost equally robust. KernelSHAP is dominated at every weighting. On real data, where only explainability
-and robustness can be measured, RGE and LIME form the frontier. The weighting is a choice of the user---a supervisor
+and robustness can be measured, LIME and Shapley--Lorenz values lead the frontier. The weighting is a choice of the user---a supervisor
 may weigh fidelity most, a lender explaining decisions to applicants may weigh explainability or robustness---and the
 frontier shows which methods are worth considering for any such choice, while the known-truth benchmark shows what
 each criterion rewards. Within the SHAP family the choice depends on the question and the sample. Interventional SHAP is the best default for attribution to the model: it is

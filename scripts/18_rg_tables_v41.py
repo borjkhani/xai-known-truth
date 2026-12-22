@@ -15,6 +15,7 @@ T30b_rg_by_model.csv, T31_frontier.csv, T31b_frontier_summary.csv, T31c_frontier
 T32b_taiwan_frontier.csv, T32c_taiwan_rg_by_model.csv.
 """
 import importlib.util
+import re
 import shutil
 from pathlib import Path
 
@@ -27,13 +28,20 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "results" / "summary_grid_v2"
 _s = importlib.util.spec_from_file_location("s13", ROOT / "scripts" / "13_rg_tables.py")
 s13 = importlib.util.module_from_spec(_s); _s.loader.exec_module(s13)
-IMP, DEL, PORT, EXPL, SCORES = s13.IMP, s13.DEL, s13.PORT, s13.EXPL, s13.SCORES
+PORT, EXPL, SCORES = s13.PORT, s13.EXPL, s13.SCORES
 NAMES = ["T30_rg_cases.csv", "T30_rg_scores.csv", "T30b_rg_by_model.csv", "T31_frontier.csv", "T31b_frontier_summary.csv",
          "T31c_frontier_two_scores.csv", "T32_taiwan_rg.csv", "T32b_taiwan_frontier.csv", "T32c_taiwan_rg_by_model.csv"]
 
 
+def cols(t, prefix):
+    """All columns prefix_0, prefix_1, ... present in t (12 features in the simulation, 19 on the Taiwan data)."""
+    c = [x for x in t.columns if re.fullmatch(prefix + r"_\d+", x)]
+    return sorted(c, key=lambda x: int(x.rsplit("_", 1)[1]))
+
+
 def new_scores(t, keys):
     """AURGE (explanation-based) and AURGR (continuous noise) per case from a v4.1 results table."""
+    IMP, DEL = cols(t, "imp"), cols(t, "del")
     cl = t[t.kind == "clean"].set_index(keys + ["explainer"])[IMP]
     rows = []
     for key, g in t[t.kind == "noise"].groupby(keys + ["explainer"]):
@@ -43,9 +51,10 @@ def new_scores(t, keys):
     R = pd.DataFrame(rows)
     de = t[t.kind == "deletion_expl"].copy()
     de["AURGE"] = [aurge(c) for c in de[DEL].to_numpy(float)]
-    for k in range(13):
+    K = len(DEL)
+    for k in range(K):
         de[f"RGE_{k}"] = np.clip(2 * (1 - de[f"del_{k}"]), 0, 1)
-    return R.merge(de[keys + ["explainer", "AURGE"] + [f"RGE_{k}" for k in range(13)]], on=keys + ["explainer"])
+    return R.merge(de[keys + ["explainer", "AURGE"] + [f"RGE_{k}" for k in range(K)]], on=keys + ["explainer"])
 
 
 def main():
