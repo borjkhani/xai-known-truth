@@ -1,0 +1,10 @@
+,AURGA,AURGA,AURGE,AURGE,AURGR,AURGR,AURGE_rel,AURGE_rel
+,mean,std,mean,std,mean,std,mean,std
+explainer,,,,,,,,
+shap_interventional,0.982,0.015,0.75,0.062,0.978,0.033,1.007,0.018
+shap_conditional_gaussian,0.969,0.022,0.728,0.066,0.993,0.008,0.978,0.039
+kernel_shap,0.979,0.018,0.743,0.06,0.976,0.033,0.998,0.025
+lime,0.963,0.026,0.734,0.065,0.998,0.002,0.985,0.029
+shapley_lorenz,0.976,0.016,0.751,0.063,0.972,0.043,1.008,0.017
+permutation_importance,0.973,0.022,0.744,0.069,0.973,0.055,0.998,0.024
+rge_refit,0.972,0.03,0.749,0.066,0.96,0.058,1.005,0.023

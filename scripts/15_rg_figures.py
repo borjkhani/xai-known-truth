@@ -1,4 +1,4 @@
-"""v4.0 figures: rank graduation curves (fig_rg_curves.png) and the mean-SD frontier (fig_frontier.png).
+"""v4.1 figures (v4.0 versions kept as *_v40.png): rank graduation curves (fig_rg_curves.png) and the mean-SD frontier (fig_frontier.png).
 
 Reads results/raw/rg_metrics_results.csv and the tables written by scripts/13_rg_tables.py; writes both figures to
 figures/. Points are means over the 540 model-portfolio cases with t 95% confidence intervals.
@@ -40,13 +40,9 @@ def legend(fig):
 
 
 def rg_curves():
-    C = pd.read_csv(O / "T30_rg_cases.csv")
-    d = pd.read_csv(R / "raw" / "rg_metrics_results.csv")
-    de = d[d.kind == "deletion"].copy()
-    G = np.clip(2 * (1 - de[[f"del_{k}" for k in range(13)]].to_numpy(float)), 0, 1)
-    for k in range(13):
-        de[f"g_{k}"] = G[:, k]
-    SZ = [100000, 50000, 20000, 10000, 5000]; AL = [0.1, 0.2, 0.3, 0.4, 0.5]; kk = np.arange(13)
+    C = pd.read_csv(O / "T30_rg_cases.csv")                   # v4.1: RGE_k (explanation-based) and RGR_alpha per case
+    de = C.rename(columns={f"RGE_{k}": f"g_{k}" for k in range(13)})
+    SZ = [100000, 50000, 20000, 10000, 5000]; AL = [0.2, 0.4, 0.6, 0.8, 1.0]; kk = np.arange(13)
     fig, ax = plt.subplots(1, 3, figsize=(7.2, 2.9), layout="constrained")
     a = ax[0]
     for k, ex in enumerate(EX):
@@ -56,15 +52,13 @@ def rg_curves():
     b = ax[1]
     for ex in EX:
         b.plot(kk, de[de.explainer == ex][[f"g_{k}" for k in kk]].mean().to_numpy(), color=EC[ex], marker=EM[ex], ms=3.0, lw=1.0)
-    b.plot(kk, de[de.explainer == "truth_interventional"][[f"g_{k}" for k in kk]].mean().to_numpy(), color="black", lw=1.0, ls="--")
-    b.set_xlabel("Variables removed (k)"); b.set_ylabel("Prediction change, RGE$_k$"); b.set_xticks([0, 3, 6, 9, 12])
-    b.text(0.97, 0.04, "dashed: true order", transform=b.transAxes, ha="right", fontsize=7, color=GREY); letter(b, "b")
+    b.set_xlabel("Variables removed (k)"); b.set_ylabel("Explanation change, RGE$_k$"); b.set_xticks([0, 3, 6, 9, 12]); letter(b, "b")
     c = ax[2]
     for k, ex in enumerate(EX):
         mm = [(1.0, 0.0)] + [ci(C[C.explainer == ex][f"RGR_{al}"]) for al in AL]
-        c.errorbar(np.array([0] + AL) + (k - 3) * 0.006, [m[0] for m in mm], yerr=[m[1] for m in mm], color=EC[ex], marker=EM[ex], ms=3.6, lw=1.0, capsize=1.2)
-    c.set_xlabel("Noise (× variable SD)"); c.set_ylabel("RGA clean vs noisy, RGR")
-    c.set_xticks([0, 0.1, 0.2, 0.3, 0.4, 0.5], ["0", ".1", ".2", ".3", ".4", ".5"]); letter(c, "c")
+        c.errorbar(np.array([0] + AL) + (k - 3) * 0.012, [m[0] for m in mm], yerr=[m[1] for m in mm], color=EC[ex], marker=EM[ex], ms=3.6, lw=1.0, capsize=1.2)
+    c.set_xlabel("Noise on continuous variables (× SD)"); c.set_ylabel("RGA clean vs noisy, RGR")
+    c.set_xticks([0, 0.2, 0.4, 0.6, 0.8, 1.0], ["0", ".2", ".4", ".6", ".8", "1"]); letter(c, "c")
     legend(fig); fig.savefig(FIG / "fig_rg_curves.png"); plt.close(fig)
 
 
