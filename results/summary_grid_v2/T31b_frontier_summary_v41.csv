@@ -1,0 +1,8 @@
+explainer,efficient_share,first_by_mean_share,mean_rank,mean_min,mean_max,sd_min,sd_max,n_weightings
+shapley_lorenz,0.606,0.346,2.126,0.94,0.998,0.002,0.019,231
+rge_refit,0.216,0.182,2.71,0.946,0.995,0.007,0.03,231
+permutation_importance,0.346,0.255,2.775,0.947,0.994,0.007,0.022,231
+shap_interventional,0.212,0.212,4.017,0.915,0.997,0.002,0.023,231
+shap_conditional_gaussian,0.437,0.0,5.26,0.931,0.994,0.004,0.022,231
+kernel_shap,0.0,0.0,5.541,0.915,0.996,0.003,0.025,231
+lime,0.385,0.004,5.571,0.928,0.999,0.001,0.026,231

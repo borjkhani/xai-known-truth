@@ -1,4 +1,4 @@
-"""v4.1 figures (v4.0 versions kept as *_v40.png): rank graduation curves (fig_rg_curves.png) and the mean-SD frontier (fig_frontier.png).
+"""v4.2 figures (v4.0 and v4.1 versions kept as *_v40.png and *_v41.png): rank graduation curves (fig_rg_curves.png) and the mean-SD frontier (fig_frontier.png).
 
 Reads results/raw/rg_metrics_results.csv and the tables written by scripts/13_rg_tables.py; writes both figures to
 figures/. Points are means over the 540 model-portfolio cases with t 95% confidence intervals.
@@ -40,9 +40,9 @@ def legend(fig):
 
 
 def rg_curves():
-    C = pd.read_csv(O / "T30_rg_cases.csv")                   # v4.1: RGE_k (explanation-based) and RGR_alpha per case
+    C = pd.read_csv(O / "T30_rg_cases.csv")                   # RGE_k (explanation-based, v4.1) and RGR_alpha (1-5 SD, v4.2) per case
     de = C.rename(columns={f"RGE_{k}": f"g_{k}" for k in range(13)})
-    SZ = [100000, 50000, 20000, 10000, 5000]; AL = [0.2, 0.4, 0.6, 0.8, 1.0]; kk = np.arange(13)
+    SZ = [100000, 50000, 20000, 10000, 5000]; AL = [1, 2, 3, 4, 5]; kk = np.arange(13)
     fig, ax = plt.subplots(1, 3, figsize=(7.2, 2.9), layout="constrained")
     a = ax[0]
     for k, ex in enumerate(EX):
@@ -56,9 +56,9 @@ def rg_curves():
     c = ax[2]
     for k, ex in enumerate(EX):
         mm = [(1.0, 0.0)] + [ci(C[C.explainer == ex][f"RGR_{al}"]) for al in AL]
-        c.errorbar(np.array([0] + AL) + (k - 3) * 0.012, [m[0] for m in mm], yerr=[m[1] for m in mm], color=EC[ex], marker=EM[ex], ms=3.6, lw=1.0, capsize=1.2)
+        c.errorbar(np.array([0] + AL) + (k - 3) * 0.06, [m[0] for m in mm], yerr=[m[1] for m in mm], color=EC[ex], marker=EM[ex], ms=3.6, lw=1.0, capsize=1.2)
     c.set_xlabel("Noise on continuous variables (× SD)"); c.set_ylabel("RGA clean vs noisy, RGR")
-    c.set_xticks([0, 0.2, 0.4, 0.6, 0.8, 1.0], ["0", ".2", ".4", ".6", ".8", "1"]); letter(c, "c")
+    c.set_xticks([0, 1, 2, 3, 4, 5]); letter(c, "c")
     legend(fig); fig.savefig(FIG / "fig_rg_curves.png"); plt.close(fig)
 
 
@@ -99,7 +99,7 @@ def frontier():
         if (eff.loc[ex] == 0).all():
             d.text(0.03, yy, "0 in all three", va="center", fontsize=7, color=GREY)
     d.set_yticks(y, [EL[e] for e in EX]); d.set_ylim(len(EX) - 0.4, -0.6); d.set_xlim(0, 1)
-    d.set_xlabel("Share of weightings where efficient"); d.legend(loc="lower right", frameon=False, fontsize=7, handlelength=1.2); letter(d, "d", x=-0.5)
+    d.set_xlabel("Share of weightings where efficient"); d.legend(loc="upper right", frameon=False, fontsize=7, handlelength=1.2); letter(d, "d", x=-0.5)
     legend(fig); fig.savefig(FIG / "fig_frontier.png"); plt.close(fig)
 
 
