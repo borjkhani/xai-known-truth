@@ -750,6 +750,19 @@ weightings, RGE for 43\%, permutation importance for 29\%, conditional SHAP for 
 5\%, whereas interventional SHAP and KernelSHAP are efficient for none (Figure~\ref{fig:frontier}b,d): without
 fidelity, the frontier rewards concentrated explanations and stability, not closeness to the truth.
 
+\emph{Sensitivity to the noise level.} Because the strength of the noise is a choice, we recomputed AURGR and both
+frontiers with the noise range cut at 1, 2, 3, 4 and 5 standard deviations, and with the weaker noise of 0.2 to 1
+standard deviation (Table T33). The main conclusions do not depend on it: at every noise range KernelSHAP is never
+efficient, interventional SHAP is efficient for 17--21\% of the 231 weightings (always those that give fidelity a
+large weight), LIME is efficient for all 21 weightings of explainability and robustness, and on the Taiwan data LIME
+leads the frontier (43--67\% of the weightings) while permutation importance and conditional SHAP are never efficient.
+What does depend on the noise is how the remaining weightings are shared. As the noise grows and robustness separates
+the methods more (the spread of mean AURGR rises from 0.005 to 0.049), LIME becomes efficient for more weightings of
+the three scores (39\% with 0.2--1 standard deviation, 75\% with 1--5), at the expense of Shapley--Lorenz values
+(61\% to 31\%), conditional SHAP (44\% to 17\%) and permutation importance (35\% to 19\%); RGE varies between 4\% and
+32\%. The noise level thus decides how much robustness can differentiate the methods, and should be reported with the
+frontier.
+
 \begin{figure}[!htbp]\centering
 \makebox[\textwidth][c]{\includegraphics[width=7.2in]{../figures/fig_frontier.png}}
 \caption{Mean--variance (Markowitz) comparison of the weightings of the rank graduation scores. For each method and
@@ -964,7 +977,7 @@ error of about 0.13, which bounds how precisely any conditional explanation can 
 scores and the combined score rest on 90 of the 1,620 portfolios; explainability and robustness to noise are measured at
 20,000 borrowers only. Variables are removed for AURGE by holding them at their training means instead of refitting the
 model, and the drop-one refits of RGE are not refitted again at each removal step. Noise is Gaussian on the continuous
-features only; other perturbations, such as swapping values between percentiles, may rank the methods differently. The risk on the frontier is the variability across the models and portfolios of our design, so it
+features only, and the shares on the frontier depend on its strength (Table T33); other perturbations, such as swapping values between percentiles, may rank the methods differently. The risk on the frontier is the variability across the models and portfolios of our design, so it
 depends on that design. KernelSHAP and LIME
 were run with one setting each (500 coalitions; 1,000 samples and library defaults), and LIME's results can depend on
 its kernel width and discretisation. The combined score of the original criteria weights them equally; we showed that a SHAP method leads under any weights and fusion rule we tried, but the order within the leading
