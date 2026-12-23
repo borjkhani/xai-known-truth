@@ -1,0 +1,24 @@
+# v4.2 (scripts/19_rg_noise.py): AURGR with stronger noise on continuous variables only (multiples of the SD), at 20,000 borrowers.
+# Same seeds as configs/robustness.yaml and the main grid; original fits only (no bootstrap).
+seed: 20261214
+scenarios: [linear, nonlinear, interaction]
+rho: [0.0, 0.4, 0.8]
+n_train: [5000, 10000, 20000, 50000, 100000]
+default_rate: [0.02, 0.08]
+replications: 5
+models: [Scorecard, ScorecardIV, LogitRaw, GAM, GBM, NeuralNet]
+reference_n: 20000            # AURGE and AURGR are measured at this size
+noise_levels: [1, 2, 3, 4, 5]   # set after the pilot; multiples of the training SD, continuous variables only
+n_deletion: 1000              # test borrowers on which the deletion curves are computed
+deletion_draws: 5             # background draws averaged per masking
+rge_subsample: 20000
+n_test: 20000
+n_explain: 300
+n_explain_new: 100
+n_explain_conditional: 50
+n_background: 200
+kernel_n_bg: 50
+kernel_nsamples: 500
+lime_samples: 1000
+continuous_cols: [0, 1, 2, 4, 5, 7, 8, 10, 11]   # all but the counts n_delinq (3), n_inquiries (6), n_accounts (9)
+pilot_noise_levels: [0.5, 1, 2, 3, 5, 10]

@@ -190,3 +190,25 @@ start "xai-v41" /low cmd /c "for /l %i in (1,1,5) do python scripts\16_rg_v41.py
 Full power: the same last line with `--jobs 16` and without `/low`.
 
 Afterwards: `git add -f results\raw\rg_v41_results.csv`, commit and push.
+
+## v4.2: robustness with stronger noise (1–5 SD on continuous variables)
+
+**Simple version.** Prof. Giudici asked for stronger noise, until the methods differ. A cloud pilot (2 portfolios,
+0.5–10 SD) showed the spread between methods growing from 0.007 at 0.5 SD to 0.07 at 3 SD and 0.19 at 5 SD; above 5 SD
+some curves stop decreasing. This run uses 1, 2, 3, 4 and 5 SD, only for robustness (no deletion curves).
+
+**Scientific version.** `scripts/19_rg_noise.py` with `configs/rg_v42.yaml`; same seeds and fits as v4.0/v4.1.
+Saves per portfolio to `results/raw/rg_v42_cells/`. Expected: about 2–3 hours in quiet mode, 1–1.5 hours at full power.
+
+```bat
+cd %USERPROFILE%\Documents\GitHub\xai-known-truth
+conda activate xai
+git stash
+git pull
+set OMP_NUM_THREADS=1
+set MKL_NUM_THREADS=1
+set OPENBLAS_NUM_THREADS=1
+start "xai-v42" /low cmd /c "for /l %i in (1,1,5) do python scripts\19_rg_noise.py --config configs\rg_v42.yaml --jobs 6"
+```
+
+Full power: `--jobs 16` and without `/low`. Afterwards: `git pull --no-edit`, `git add -f results\raw\rg_v42_results.csv`, commit, push.
