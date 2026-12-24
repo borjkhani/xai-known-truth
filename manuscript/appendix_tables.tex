@@ -1,0 +1,52 @@
+\begin{table}[!htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Efficient frontier: share of weightings (\%) at which each method is efficient (eff.) and has the highest mean combined score (first). Simulated data: 540 model--portfolio cases; Taiwan data: 30 fits (three models, ten training samples).}\label{tab:frontier}
+\begin{tabular}{lcccccccc}\toprule
+ & \multicolumn{2}{c}{Simulated} & \multicolumn{2}{c}{Simulated} & \multicolumn{2}{c}{Taiwan, 12,000} & \multicolumn{2}{c}{Taiwan, 2,000}\\
+ & \multicolumn{2}{c}{3 scores} & \multicolumn{2}{c}{2 scores} & \multicolumn{2}{c}{2 scores} & \multicolumn{2}{c}{2 scores}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Method & eff. & first & eff. & first & eff. & first & eff. & first\\\midrule
+Interventional SHAP & 19 & 15 & 0 & 0 & 24 & 0 & 10 & 0\\
+KernelSHAP & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0\\
+Shapley--Lorenz values & 31 & 10 & 5 & 0 & 29 & 29 & 19 & 19\\
+Permutation importance & 19 & 6 & 29 & 5 & 0 & 0 & 0 & 0\\
+RGE & 32 & 31 & 43 & 38 & 10 & 10 & 19 & 14\\
+Conditional SHAP & 16 & 0 & 10 & 0 & 0 & 0 & 0 & 0\\
+LIME & 75 & 39 & 100 & 57 & 62 & 62 & 67 & 67\\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize 3 scores: AURGA, AURGE and AURGR, 231 weightings; 2 scores: AURGE and AURGR, 21 weightings.
+\end{table}
+
+\begin{table}[!htbp]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Sensitivity of the frontier to the noise level used for robustness: share of weightings (\%) at which each method is efficient, by the range of the noise (in standard deviations) over which AURGR is computed. The last row gives the spread of the methods' mean AURGR (maximum minus minimum). 0.2--1: noise of 0.2, 0.4, \dots, 1 standard deviation; 0--$k$: noise of 1, \dots, $k$ standard deviations; the main analysis uses 0--5.}\label{tab:noise}
+\begin{tabular}{lcccccccccccc}\toprule
+ & \multicolumn{6}{c}{Simulated, 3 scores (231 weightings)} & \multicolumn{6}{c}{Taiwan, 12,000 clients, 2 scores (21 weightings)}\\
+\cmidrule(lr){2-7}\cmidrule(lr){8-13}
+Noise range & 0.2--1 & 0--1 & 0--2 & 0--3 & 0--4 & 0--5 & 0.2--1 & 0--1 & 0--2 & 0--3 & 0--4 & 0--5\\\midrule
+Interventional SHAP & 21 & 21 & 18 & 17 & 19 & 19 & 29 & 38 & 38 & 33 & 29 & 24\\
+KernelSHAP & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0 & 0\\
+Shapley--Lorenz values & 61 & 62 & 69 & 60 & 41 & 31 & 33 & 38 & 33 & 33 & 33 & 29\\
+Permutation importance & 35 & 42 & 22 & 19 & 18 & 19 & 0 & 0 & 0 & 0 & 0 & 0\\
+RGE & 22 & 4 & 23 & 26 & 29 & 32 & 19 & 29 & 14 & 14 & 10 & 10\\
+Conditional SHAP & 44 & 38 & 25 & 19 & 17 & 16 & 0 & 0 & 0 & 0 & 0 & 0\\
+LIME & 39 & 42 & 55 & 66 & 72 & 75 & 52 & 43 & 57 & 62 & 62 & 62\\
+\midrule Spread of mean AURGR & 0.005 & 0.007 & 0.016 & 0.028 & 0.039 & 0.049 & 0.084 & 0.055 & 0.084 & 0.092 & 0.107 & 0.122\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]\centering\small
+\caption{Explainability and robustness on the Taiwan credit-card data: mean (standard deviation) over 30 fits (scorecard, GAM and gradient boosting; ten training samples).}\label{tab:taiwan}
+\begin{tabular}{lcccc}\toprule
+ & \multicolumn{2}{c}{2,000 clients} & \multicolumn{2}{c}{12,000 clients}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Method & AURGE & AURGR & AURGE & AURGR\\\midrule
+Interventional SHAP & 0.963 (0.010) & 0.952 (0.028) & 0.968 (0.006) & 0.956 (0.015)\\
+KernelSHAP & 0.957 (0.014) & 0.940 (0.035) & 0.962 (0.011) & 0.948 (0.021)\\
+Shapley--Lorenz values & 0.969 (0.007) & 0.957 (0.029) & 0.973 (0.002) & 0.963 (0.025)\\
+Permutation importance & 0.971 (0.005) & 0.874 (0.088) & 0.974 (0.000) & 0.886 (0.068)\\
+RGE & 0.974 (0.000) & 0.929 (0.042) & 0.974 (0.000) & 0.952 (0.035)\\
+Conditional SHAP & 0.956 (0.010) & 0.877 (0.033) & 0.961 (0.012) & 0.866 (0.041)\\
+LIME & 0.954 (0.013) & 0.985 (0.015) & 0.958 (0.012) & 0.988 (0.006)\\
+\bottomrule
+\end{tabular}
+\end{table}

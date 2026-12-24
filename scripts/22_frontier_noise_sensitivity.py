@@ -48,7 +48,7 @@ def main():
         rows.append(shares(C, ["AURGE", "AURGR"], keys, lab, "simulated"))
         for n in (12000, 2000):
             rows.append(shares(T[T.n_train == n], ["AURGE", "AURGR"], tk, lab, f"Taiwan {n}"))
-    R = pd.concat(rows).round(3).reset_index(drop=True)
+    R = pd.concat(rows).round(6).reset_index(drop=True)
     R.to_csv(OUT / "T33_frontier_noise_sensitivity.csv", index=False)
     pd.set_option("display.width", 250); pd.set_option("display.max_columns", 20)
     print(R.to_string())
