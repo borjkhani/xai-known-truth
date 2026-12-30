@@ -139,3 +139,7 @@ manuscript/                LaTeX manuscript
 - Exact truth, models, explainers and metrics are implemented, and all tests pass.
 - The quick pilot runs end to end. **First observation:** for a binary default outcome, RGA equals AUC exactly.
 - Next: the full grid, Figures 3–10, then the manuscript draft for Prof. Paolo Giudici (University of Pavia), who has offered to read it and advise on the journal.
+
+## License
+
+The code is released under the MIT License (see `LICENSE`).
