@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "xai-known-truth: evaluation of post hoc explanations against a known truth"
+authors:
+  - family-names: Borjkhani
+    given-names: Mehdi
+    orcid: "https://orcid.org/0000-0003-0469-0902"
+  - family-names: Borjkhani
+    given-names: Hadi
+  - family-names: Giudici
+    given-names: Paolo
+    orcid: "https://orcid.org/0000-0002-4198-0127"
+license: MIT
+repository-code: "https://github.com/borjkhani/xai-known-truth"
+preferred-citation:
+  type: article
+  title: "Evaluation of post hoc explanations: fusing fidelity, concentration and robustness"
+  authors:
+    - family-names: Borjkhani
+      given-names: Mehdi
+    - family-names: Borjkhani
+      given-names: Hadi
+    - family-names: Giudici
+      given-names: Paolo
+  year: 2026
+  journal: "arXiv preprint"
+  identifiers:
+    - type: other
+      value: "arXiv:2612.46405"
+  url: "https://arxiv.org/abs/2612.46405"
